@@ -4,6 +4,12 @@
 
 Choose **Web animations** in the toolbox. The seven examples have editable timing, an easing selector, Play, Stop, Reset and TypeScript export. Playback starts on demand. The preview and its exported examples honor the device's reduced-motion preference by using a zero duration.
 
+## Original speed
+
+The [original five-ball example](https://github.com/hansschenker/rxjs-animation-samples/blob/main/src/main.ts) spends one second on each of three movements. The toolbox keeps its single continuous path and gives each ball the same three seconds in total. Five balls take about 15 seconds in sequence, 3 seconds together, or 6 seconds with 750 ms between starts.
+
+The [reference slide](https://github.com/hansschenker/rxjs-for-animations#a-numeric-tween) travels 320 pixels in 1,200 ms. The preview adjusts its duration to the track width. You can enter your own duration and select **Original speed** to restore the default. The TypeScript export uses the duration shown.
+
 ## Which part of the work should RxJS do?
 
 | Job | Tool | What flows |
@@ -21,10 +27,10 @@ Choose **Web animations** in the toolbox. The seven examples have editable timin
 For a positive duration, subscribe to receive the initial value, then frames up to and including the target. The frame clock is private by default. Stop by unsubscribing. No target is invented when stopped early. The rendered element keeps the last value written by the subscriber. At zero duration the target is emitted immediately.
 
 ```ts
-import { tween$ } from './frames.js'
+import { tween$, slideDurationMs } from './frames.js'
 
 export const slide = (element: HTMLElement, pixels: number) => {
-  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200
+  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : slideDurationMs(pixels)
   return tween$(0, pixels, ms, 'ease-in-out').subscribe(x => {
     element.style.transform = `translateX(${x}px)`
   })
@@ -41,10 +47,10 @@ The subscriber owns the CSS write. For these examples the easing function is cub
 Place the five elements on separate tracks. Use a dedicated element per movement, since the example owns the element's transform. The browser interpolates keyframes. Each subscription creates fresh effects. An active movement releases its effect on unsubscribe and returns to its underlying position. A naturally finished movement keeps the target in its inline transform. Reset clears the inline transforms. A browser-side cancellation completes the individual branch without a finish value. Unsubscribing from the overall run stops the entire group, including pending timers.
 
 ```ts
-import { runBalls$ } from './balls.js'
+import { runBalls$, ballDurationMs } from './balls.js'
 
 const balls = Array.from(document.querySelectorAll<HTMLElement>('.ball'))
-const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
+const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ballDurationMs
 const connection = runBalls$(balls, 'stagger', 300, ms, 'ease-in-out')
   .subscribe({ next: () => console.log('One ball finished') })
 

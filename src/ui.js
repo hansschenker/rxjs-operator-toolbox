@@ -47,7 +47,7 @@
    stars=new Set(memory.stars||[])
  }catch{stored=false}
  let mode='operators',onlyStars=false,selected=presets[0],steps,source,period,editing=false,editId=null,tab='TypeScript'
- let duration=1200,curve='ease-in-out',connection=null,rows,runCode,filename,replayTimer,toastTimer
+ let customDuration,curve='ease-in-out',connection=null,rows,runCode,filename,replayTimer,toastTimer
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
  const notify=msg=>{clearTimeout(toastTimer);$('toast').textContent=msg;toastTimer=setTimeout(()=>$('toast').textContent='',3600)}
  const saveLocal=()=>{
@@ -95,7 +95,7 @@
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.motion){duration=tool.native?650:1200}
+  if(tool.motion){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -290,10 +290,12 @@
   const width=$('stage').querySelector('.rail').clientWidth
   const distance=Math.max(0,width-size)
   const [from,to,prop,unit]=({slide:[0,distance,'translateX','px'],fade:[0,1,'opacity',''],rotate:[0,360,'rotate','deg'],scale:[0.25,1,'scale','']})[selected.id]||[]
-  return {distance,from,to,prop,unit,ms:reduced()?0:duration}
+  const original=native()?ballTools.ballDurationMs:selected.id==='slide'?frameTools.slideDurationMs(distance):1200
+  const duration=customDuration??original
+  return {distance,from,to,prop,unit,duration,ms:reduced()?0:duration}
  }
  const motionCode=()=>{
-  const {distance,from,to,prop,unit,ms}=motionInfo()
+  const {distance,from,to,prop,unit,duration}=motionInfo()
   const useDuration=`const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ${duration}`
   if(native())return ballSource+`\n\n// Give each ball a separate lane in your markup.\nconst balls = Array.from(document.querySelectorAll<HTMLElement>('.ball'))\n${useDuration}\nconst connection = runBalls$(balls, '${selected.id}', ${distance}, duration, '${curve}').subscribe()\n// connection.unsubscribe()\n`
   const apply=selected.id==='fade'?'element.style.opacity = String(value)':`element.style.transform = '${prop}(' + value + '${unit})'`
@@ -306,12 +308,15 @@
   $('bench').innerHTML=`<section class="panel"><div class="panelpad"><div class="bar"><h2>${b?'Five balls':'Motion preview'}</h2><div class="settings">${action('reset','reset','Reset','plain')}${action('stop','stop','Stop','light','disabled')}${action('play','play','Play','solid')}</div></div>
    <div id="stage" class="stage">${swatches.slice(0,b?5:1).map(rail).join('')}</div>
    <div class="settings" style="margin-top:17px">
-   <label class="field">${b?'Per ball':'Duration'}<input id="duration" type="number" min="0" max="10000" step="1" value="${duration}" style="width:92px">ms</label>
+   <label class="field">${b?'Per ball':'Duration'}<input id="duration" type="number" min="0" max="10000" step="1" style="width:92px">ms</label>
    <label class="field">Easing<select id="curve">${['linear','ease-in','ease-out','ease-in-out'].map(c=>`<option ${c===curve?'selected':''}>${c}</option>`).join('')}</select></label>
+   ${action('originalSpeed','','Original speed','plain')}
    </div>
    <p class="hint">${reduced()?'Reduced motion is on. Play goes to the final state. ':''}${b?'Stop cancels active effects and pending starts. Finished balls keep their positions.':'Stop freezes the last rendered value. Play starts again from the beginning.'}</p></div>
    <div class="result"><div class="output"><strong>${b?'Finished':'Value'}</strong><code id="readout"></code></div><span id="motionStatus" role="status" class="status">Ready</span></div></section>`
   const balls=[...$('stage').querySelectorAll('.ball')]
+  $('duration').value=motionInfo().duration
+  $('originalSpeed').disabled=customDuration===undefined
   const display=n=>{
    const {prop,unit}=motionInfo()
    const text=Number(n.toFixed(3))+unit
@@ -332,8 +337,16 @@
   $('curve').onchange=()=>{curve=$('curve').value;reset();drawDetails()}
   $('duration').onchange=()=>{
    const field=$('duration')
-   if(!field.value||!field.checkValidity()){field.value=duration;notify('Use a whole duration from 0 to 10,000 ms.');return}
-   duration=+field.value;reset();drawDetails()
+   if(!field.value||!field.checkValidity()){field.value=motionInfo().duration;notify('Use a whole duration from 0 to 10,000 ms.');return}
+   customDuration=+field.value
+   $('originalSpeed').disabled=false
+   reset();drawDetails()
+  }
+  $('originalSpeed').onclick=()=>{
+   customDuration=undefined
+   $('duration').value=motionInfo().duration
+   $('originalSpeed').disabled=true
+   reset();drawDetails()
   }
   $('stop').onclick=()=>{stop();$('motionStatus').textContent='Cancelled';$('stop').disabled=true}
   $('play').onclick=()=>{

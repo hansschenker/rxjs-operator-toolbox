@@ -524,12 +524,15 @@ function createToolbox(rx) {
   return {ops,presets,run,codeFor,validName,validSteps,step,defaultInput}
 }
 
-const frameSource="import { animationFrames, map, of, startWith, takeWhile, type Observable } from 'rxjs'\n\nexport type Curve = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out'\n\nexport const ease = (p: number, curve: Curve): number => {\n  if (curve === 'ease-in') return p ** 3\n  if (curve === 'ease-out') return 1 - (1 - p) ** 3\n  if (curve === 'ease-in-out') return p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3\n  return p\n}\n\n// A fresh clock for each connection. Only the subscriber renders.\nexport const tween$ = (\n  from: number, to: number, durationMs: number, curve: Curve,\n  clock$: Observable<{ elapsed: number }> = animationFrames()\n): Observable<number> => {\n  if (!Number.isFinite(durationMs) || durationMs < 0) throw RangeError('Invalid duration')\n  if (durationMs === 0) return of(to)\n  return clock$.pipe(\n    map(({ elapsed }) => Math.min(1, Math.max(0, elapsed / durationMs))),\n    takeWhile(p => p < 1, true),\n    map(p => p === 1 ? to : from + (to - from) * ease(p, curve)),\n    startWith(from)\n  )\n}\n", ballSource="import { Observable, concat, merge, timer, concatMap } from 'rxjs'\n\nexport type Mode = 'sequence' | 'group' | 'stagger'\n\n// Teardown cancels the native effect. Finished balls keep their final inline style.\nexport const moveBall$ = (\n  ball: HTMLElement, distance: number, durationMs: number, easing: string\n) => new Observable<void>(sink => {\n  const target = 'translateX(' + distance + 'px)'\n  const motion = ball.animate([\n    { transform: 'translateX(0) scale(1)' },\n    { transform: 'translateX(' + distance / 2 + 'px) scale(1.32)' },\n    { transform: target }\n  ], { duration: durationMs, easing, fill: 'forwards' })\n  const finish = () => {\n    ball.style.transform = target\n    sink.next()\n    sink.complete()\n  }\n  const cancel = () => sink.complete()\n  motion.addEventListener('finish', finish)\n  motion.addEventListener('cancel', cancel)\n  return () => {\n    motion.removeEventListener('finish', finish)\n    motion.removeEventListener('cancel', cancel)\n    motion.cancel()\n  }\n})\n\nexport const runBalls$ = (\n  balls: readonly HTMLElement[], mode: Mode,\n  distance: number, durationMs: number, easing: string\n) => {\n  const moves = balls.map(ball => moveBall$(ball, distance, durationMs, easing))\n  if (mode === 'sequence') return concat(...moves)\n  if (mode === 'group') return merge(...moves)\n  const gap = Math.round(durationMs / 4)\n  return merge(...moves.map((move$, i) =>\n    timer(i * gap).pipe(concatMap(() => move$))\n  ))\n}\n"
+const frameSource="import { animationFrames, map, of, startWith, takeWhile, type Observable } from 'rxjs'\n\n// Match the reference tween's average speed on tracks of different widths.\nexport const slideDurationMs = (pixels: number) => Math.round(Math.abs(pixels) * 1200 / 320)\n\nexport type Curve = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out'\n\nexport const ease = (p: number, curve: Curve): number => {\n  if (curve === 'ease-in') return p ** 3\n  if (curve === 'ease-out') return 1 - (1 - p) ** 3\n  if (curve === 'ease-in-out') return p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3\n  return p\n}\n\n// A fresh clock for each connection. Only the subscriber renders.\nexport const tween$ = (\n  from: number, to: number, durationMs: number, curve: Curve,\n  clock$: Observable<{ elapsed: number }> = animationFrames()\n): Observable<number> => {\n  if (!Number.isFinite(durationMs) || durationMs < 0) throw RangeError('Invalid duration')\n  if (durationMs === 0) return of(to)\n  return clock$.pipe(\n    map(({ elapsed }) => Math.min(1, Math.max(0, elapsed / durationMs))),\n    takeWhile(p => p < 1, true),\n    map(p => p === 1 ? to : from + (to - from) * ease(p, curve)),\n    startWith(from)\n  )\n}\n", ballSource="import { Observable, concat, merge, timer, concatMap } from 'rxjs'\n\n// The source example moves, scales, then moves again for one second each.\nexport const ballDurationMs = 3 * 1000\n\nexport type Mode = 'sequence' | 'group' | 'stagger'\n\n// Teardown cancels the native effect. Finished balls keep their final inline style.\nexport const moveBall$ = (\n  ball: HTMLElement, distance: number, durationMs: number, easing: string\n) => new Observable<void>(sink => {\n  const target = 'translateX(' + distance + 'px)'\n  const motion = ball.animate([\n    { transform: 'translateX(0) scale(1)' },\n    { transform: 'translateX(' + distance / 2 + 'px) scale(1.32)' },\n    { transform: target }\n  ], { duration: durationMs, easing, fill: 'forwards' })\n  const finish = () => {\n    ball.style.transform = target\n    sink.next()\n    sink.complete()\n  }\n  const cancel = () => sink.complete()\n  motion.addEventListener('finish', finish)\n  motion.addEventListener('cancel', cancel)\n  return () => {\n    motion.removeEventListener('finish', finish)\n    motion.removeEventListener('cancel', cancel)\n    motion.cancel()\n  }\n})\n\nexport const runBalls$ = (\n  balls: readonly HTMLElement[], mode: Mode,\n  distance: number, durationMs: number, easing: string\n) => {\n  const moves = balls.map(ball => moveBall$(ball, distance, durationMs, easing))\n  if (mode === 'sequence') return concat(...moves)\n  if (mode === 'group') return merge(...moves)\n  const gap = Math.round(durationMs / 4)\n  return merge(...moves.map((move$, i) =>\n    timer(i * gap).pipe(concatMap(() => move$))\n  ))\n}\n"
 const frameTools=((exports,require)=>{
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.tween$ = exports.ease = void 0;
+exports.tween$ = exports.ease = exports.slideDurationMs = void 0;
 const rxjs_1 = require("rxjs");
+// Match the reference tween's average speed on tracks of different widths.
+const slideDurationMs = (pixels) => Math.round(Math.abs(pixels) * 1200 / 320);
+exports.slideDurationMs = slideDurationMs;
 const ease = (p, curve) => {
     if (curve === 'ease-in')
         return p ** 3;
@@ -555,8 +558,10 @@ return exports
 const ballTools=((exports,require)=>{
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.runBalls$ = exports.moveBall$ = void 0;
+exports.runBalls$ = exports.moveBall$ = exports.ballDurationMs = void 0;
 const rxjs_1 = require("rxjs");
+// The source example moves, scales, then moves again for one second each.
+exports.ballDurationMs = 3 * 1000;
 // Teardown cancels the native effect. Finished balls keep their final inline style.
 const moveBall$ = (ball, distance, durationMs, easing) => new rxjs_1.Observable(sink => {
     const target = 'translateX(' + distance + 'px)';
@@ -642,7 +647,7 @@ return exports
    stars=new Set(memory.stars||[])
  }catch{stored=false}
  let mode='operators',onlyStars=false,selected=presets[0],steps,source,period,editing=false,editId=null,tab='TypeScript'
- let duration=1200,curve='ease-in-out',connection=null,rows,runCode,filename,replayTimer,toastTimer
+ let customDuration,curve='ease-in-out',connection=null,rows,runCode,filename,replayTimer,toastTimer
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
  const notify=msg=>{clearTimeout(toastTimer);$('toast').textContent=msg;toastTimer=setTimeout(()=>$('toast').textContent='',3600)}
  const saveLocal=()=>{
@@ -690,7 +695,7 @@ return exports
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.motion){duration=tool.native?650:1200}
+  if(tool.motion){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -885,10 +890,12 @@ return exports
   const width=$('stage').querySelector('.rail').clientWidth
   const distance=Math.max(0,width-size)
   const [from,to,prop,unit]=({slide:[0,distance,'translateX','px'],fade:[0,1,'opacity',''],rotate:[0,360,'rotate','deg'],scale:[0.25,1,'scale','']})[selected.id]||[]
-  return {distance,from,to,prop,unit,ms:reduced()?0:duration}
+  const original=native()?ballTools.ballDurationMs:selected.id==='slide'?frameTools.slideDurationMs(distance):1200
+  const duration=customDuration??original
+  return {distance,from,to,prop,unit,duration,ms:reduced()?0:duration}
  }
  const motionCode=()=>{
-  const {distance,from,to,prop,unit,ms}=motionInfo()
+  const {distance,from,to,prop,unit,duration}=motionInfo()
   const useDuration=`const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ${duration}`
   if(native())return ballSource+`\n\n// Give each ball a separate lane in your markup.\nconst balls = Array.from(document.querySelectorAll<HTMLElement>('.ball'))\n${useDuration}\nconst connection = runBalls$(balls, '${selected.id}', ${distance}, duration, '${curve}').subscribe()\n// connection.unsubscribe()\n`
   const apply=selected.id==='fade'?'element.style.opacity = String(value)':`element.style.transform = '${prop}(' + value + '${unit})'`
@@ -901,12 +908,15 @@ return exports
   $('bench').innerHTML=`<section class="panel"><div class="panelpad"><div class="bar"><h2>${b?'Five balls':'Motion preview'}</h2><div class="settings">${action('reset','reset','Reset','plain')}${action('stop','stop','Stop','light','disabled')}${action('play','play','Play','solid')}</div></div>
    <div id="stage" class="stage">${swatches.slice(0,b?5:1).map(rail).join('')}</div>
    <div class="settings" style="margin-top:17px">
-   <label class="field">${b?'Per ball':'Duration'}<input id="duration" type="number" min="0" max="10000" step="1" value="${duration}" style="width:92px">ms</label>
+   <label class="field">${b?'Per ball':'Duration'}<input id="duration" type="number" min="0" max="10000" step="1" style="width:92px">ms</label>
    <label class="field">Easing<select id="curve">${['linear','ease-in','ease-out','ease-in-out'].map(c=>`<option ${c===curve?'selected':''}>${c}</option>`).join('')}</select></label>
+   ${action('originalSpeed','','Original speed','plain')}
    </div>
    <p class="hint">${reduced()?'Reduced motion is on. Play goes to the final state. ':''}${b?'Stop cancels active effects and pending starts. Finished balls keep their positions.':'Stop freezes the last rendered value. Play starts again from the beginning.'}</p></div>
    <div class="result"><div class="output"><strong>${b?'Finished':'Value'}</strong><code id="readout"></code></div><span id="motionStatus" role="status" class="status">Ready</span></div></section>`
   const balls=[...$('stage').querySelectorAll('.ball')]
+  $('duration').value=motionInfo().duration
+  $('originalSpeed').disabled=customDuration===undefined
   const display=n=>{
    const {prop,unit}=motionInfo()
    const text=Number(n.toFixed(3))+unit
@@ -927,8 +937,16 @@ return exports
   $('curve').onchange=()=>{curve=$('curve').value;reset();drawDetails()}
   $('duration').onchange=()=>{
    const field=$('duration')
-   if(!field.value||!field.checkValidity()){field.value=duration;notify('Use a whole duration from 0 to 10,000 ms.');return}
-   duration=+field.value;reset();drawDetails()
+   if(!field.value||!field.checkValidity()){field.value=motionInfo().duration;notify('Use a whole duration from 0 to 10,000 ms.');return}
+   customDuration=+field.value
+   $('originalSpeed').disabled=false
+   reset();drawDetails()
+  }
+  $('originalSpeed').onclick=()=>{
+   customDuration=undefined
+   $('duration').value=motionInfo().duration
+   $('originalSpeed').disabled=true
+   reset();drawDetails()
   }
   $('stop').onclick=()=>{stop();$('motionStatus').textContent='Cancelled';$('stop').disabled=true}
   $('play').onclick=()=>{

@@ -9,7 +9,7 @@ import { Subject } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import ts from 'typescript'
 
-let ease, tween$, moveBall$, runBalls$
+let ease, tween$, moveBall$, runBalls$, slideDurationMs, ballDurationMs
 
 // Compile before running the demos so the checks work across all Node 22 releases.
 before(async () => {
@@ -26,12 +26,28 @@ before(async () => {
       getCanonicalFileName: f => f, getCurrentDirectory: () => root, getNewLine: () => '\n'
     }))
     const load = name => import(pathToFileURL(join(outDir, name + '.js')).href)
-    ;({ ease, tween$ } = await load('frames'))
-    ;({ moveBall$, runBalls$ } = await load('balls'))
+    ;({ ease, tween$, slideDurationMs } = await load('frames'))
+    ;({ moveBall$, runBalls$, ballDurationMs } = await load('balls'))
   } finally {
     rmSync(outDir, {recursive: true, force: true})
   }
 })
+
+test('Reference slide speed stays constant across track widths', () => {
+  assert.deepEqual([0, 160, 320, 640, 752].map(slideDurationMs), [0, 600, 1200, 2400, 2820])
+})
+
+for (const [mode, finishes] of [
+  ['sequence', [3000, 6000, 9000, 12000, 15000]],
+  ['group', [3000, 3000, 3000, 3000, 3000]],
+  ['stagger', [3000, 3750, 4500, 5250, 6000]]
+]) {
+  test(mode + ' preserves the original three-second trip for all five balls', () => {
+    const { clock, events, balls, observer } = scene(5)
+    clock.run(() => runBalls$(balls, mode, 300, ballDurationMs, 'ease-in-out').subscribe(observer))
+    assert.deepEqual(events, [...finishes, 'done@' + finishes.at(-1)])
+  })
+}
 
 test('Easing curves preserve both endpoints and follow their intended profiles', () => {
   for (const [curve, quarter, middle, last] of [

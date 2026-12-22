@@ -1,5 +1,8 @@
 import { Observable, concat, merge, timer, concatMap } from 'rxjs'
 
+// The source example moves, scales, then moves again for one second each.
+export const ballDurationMs = 3 * 1000
+
 export type Mode = 'sequence' | 'group' | 'stagger'
 
 // Teardown cancels the native effect. Finished balls keep their final inline style.

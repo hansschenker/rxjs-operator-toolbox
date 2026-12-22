@@ -1,5 +1,8 @@
 import { animationFrames, map, of, startWith, takeWhile, type Observable } from 'rxjs'
 
+// Match the reference tween's average speed on tracks of different widths.
+export const slideDurationMs = (pixels: number) => Math.round(Math.abs(pixels) * 1200 / 320)
+
 export type Curve = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out'
 
 export const ease = (p: number, curve: Curve): number => {
