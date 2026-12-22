@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RxJS Operator Toolbox</title>
+<meta name="description" content="See values move through RxJS operators, assemble your own tools and try browser animations.">
+<style>*{box-sizing:border-box}
+:root{--ink:#1a2133;--muted:#5c677d;--line:#dde2eb;--sheet:#f5f7fb;--pink:#bd145a;--rose:#fff0f6;--blue:#315cc4;--sea:#0b7b71;--purple:#6842af;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--header:76px}
+html,body{margin:0;color:var(--ink);background:var(--sheet);font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;cursor:pointer;line-height:1.3;border:1px solid transparent;padding:9px 13px;border-radius:8px;font-size:.9rem;font-weight:600;transition:background .14s,border-color .14s}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover{background:#eef1f7}
+:focus-visible{outline:3px solid #6898f6;outline-offset:2px}
+input,select{min-width:0;max-width:100%;border:1px solid #cfd6e3;border-radius:7px;background:#fff;padding:8px 10px;font-size:.94rem}
+select{appearance:none;padding-right:31px;background-image:url("data:image/svg+xml,%3Csvg width='14' height='14' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%2344536b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
+a{color:var(--pink);text-underline-offset:3px}
+p,h1,h2,h3,h4{margin:0}h2{font-size:1.08rem;letter-spacing:-.025em}
+h3{font-size:1rem}
+code,.mono,kbd{font-family:var(--mono)}
+.ic{width:18px;height:18px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.defs{position:absolute;width:0;height:0}
+.solid,.solid:focus{background:var(--pink);color:#fff;border-color:var(--pink);box-shadow:0 1px 2px #36132310}
+.solid:not(:disabled):hover{background:#a00e4b}
+.light{border-color:#d6dce7;background:white}
+.plain{color:#48546b}.icon{padding:8px}
+header,.brand,nav,.topactions,.row,.bar,.search,.tag,.output,.usage,.s-top,.settings,.result,.lane-label,.tabset,.guideTitle{display:flex;align-items:center}
+header{height:var(--header);padding:0 3%;gap:clamp(20px,4vw,76px);background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{gap:11px;font-size:1.25rem;letter-spacing:-.045em;font-weight:720;white-space:nowrap}
+.brand svg{width:38px;height:36px;color:var(--pink)}
+.brand b{color:var(--pink);font-weight:750}
+.brand small{font:600 .76rem var(--mono);letter-spacing:0;color:#596580;padding:3px 6px;border:1px solid #dde1eb;background:#f6f8fc;border-radius:5px}
+nav{height:100%;gap:18px}
+nav button{height:100%;padding:1px 4px 0;position:relative;border-radius:0;color:var(--muted);white-space:nowrap}
+nav button[aria-pressed=true]{color:var(--pink)}
+nav button[aria-pressed=true]:after{content:"";height:3px;border-radius:3px;background:currentColor;position:absolute;bottom:-1px;left:0;right:0}
+nav button:not(:disabled):hover{background:transparent;color:var(--pink)}
+.topactions{gap:12px;margin-left:auto;white-space:nowrap}
+.shell{display:grid;grid-template-columns:clamp(276px,23.5vw,345px) minmax(0,1fr);max-width:1800px;margin:0 auto}
+aside{height:calc(100dvh - var(--header));position:sticky;top:var(--header);display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);z-index:4}
+.find{padding:24px 19px 10px}
+.search{border:1px solid #d6dce6;padding:0 10px;gap:8px;border-radius:8px;color:#717c90}
+.search:focus-within{border-color:var(--pink)}
+.search input{width:100%;padding:11px 0;border:0;outline:0;color:var(--ink)}
+.search input::placeholder{color:#6b758a}
+kbd{padding:0 6px;border:1px solid var(--line);font-size:.8rem;border-radius:4px}
+#filters{display:flex;gap:2px;margin-top:14px;background:#f1f3f8;padding:3px;border-radius:8px}
+#filters button{flex:1;font-size:.875rem;padding:7px 0;color:var(--muted);gap:5px}
+#filters button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #16274e1f;border-radius:6px}
+#filters .ic{width:15px;height:15px}
+#list{padding:0 12px 30px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d6dbe6 transparent}
+.group{padding:17px 11px 8px;text-transform:uppercase;font-size:.75rem;font-weight:700;letter-spacing:.095em;color:#6c758a;display:flex;gap:8px;align-items:center}
+.group small{font-size:.75rem;letter-spacing:0;font-weight:500}
+#list .row{border-radius:9px;margin-bottom:3px;position:relative}
+#list .row.active{background:var(--rose)}
+#list .row:hover{background:#f4f5fa}
+#list .row.active:hover{background:#ffe8f2}
+.item{flex:1;text-align:left;justify-content:flex-start;min-width:0;padding:10px 9px;gap:11px}
+.item:not(:disabled):hover{background:none}
+.tile{flex:none;display:grid;place-content:center;border-radius:9px;width:33px;height:33px;background:#eef3ff;color:var(--blue)}
+.tile.custom{background:#f2ecff;color:var(--purple)}.tile.time{background:#e3f7f4;color:var(--sea)}.tile.branch{background:#fff2dd;color:#975209}
+.active .tile{background:#fff;color:var(--pink)}
+.item .name{display:block;font:600 .94rem/1.45 var(--mono);letter-spacing:-.035em;overflow-wrap:anywhere}
+.active .name{color:var(--pink)}
+.item .sub{display:block;color:#5d687d;font-weight:400;font-size:.84rem;line-height:1.4;margin-top:2px}
+#list .row .star{padding:9px 7px;margin-right:3px;opacity:0}
+#list .row:hover .star,#list .row .star:focus-visible,#list .row .star.on{opacity:1}
+.star.on{color:#a46104}.star.on svg{fill:#ffce61}
+.star{color:var(--muted)}
+.byline{border-top:1px solid var(--line);border-radius:0;color:var(--muted);font-size:.78rem;font-weight:400;padding:16px 10px}
+.byline strong{display:block;font-weight:600;color:var(--ink)}
+.byline span{text-align:left}
+#browse{display:none}
+main{min-width:0}
+.workspace{max-width:1150px;margin:0 auto;padding:32px clamp(20px,3.5vw,64px) 46px}
+#current{margin-bottom:22px}
+.bar{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row,.s-top,.result,.settings{gap:9px}
+.eyebrow{font-size:.8rem;letter-spacing:.065em;text-transform:uppercase;font-weight:700;color:var(--pink);gap:7px}
+.eyebrow .ic{width:16px;height:16px}
+h1{font:650 clamp(1.6rem,2.4vw,2.25rem)/1.22 var(--mono);overflow-wrap:anywhere;letter-spacing:-.055em}
+h1 em{font-style:normal;color:var(--pink)}
+.headname{min-width:0;flex:1;gap:8px}
+.headname .star .ic{width:23px;height:23px}
+.titlebar{margin:9px 0}
+.desc{color:#515e74;line-height:1.5;max-width:78ch}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 8px #1e354506,0 1px 2px #26334604;overflow:hidden}
+.panelpad{padding:20px 24px}
+#bench{margin-bottom:20px}
+.settings{flex-wrap:wrap}
+.settings .field{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.88rem;font-weight:500}
+.settings select{color:var(--ink);font-size:.9rem}
+.tiny{font-size:.81rem;color:var(--muted)}
+.bar .ic{flex-shrink:0}
+button.soft{background:var(--rose);color:var(--pink)}
+button.soft:not(:disabled):hover{background:#ffdfed}
+.pipeline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.block{display:inline-flex;align-items:center;gap:8px;padding:6px 9px 6px 12px;border-radius:9px;min-height:44px;max-width:100%;background:#eaf7f5;border:1px solid #c6ebe6;color:#06685e}
+.block:last-of-type{background:var(--rose);border-color:#f9ccdd;color:#a60e4f}
+.block code{font-size:.96rem;font-weight:600;letter-spacing:-.025em}
+.block select,.block input{color:var(--ink);font:500 .88rem var(--mono);border-radius:6px;border-color:#cdd6e1;padding:6px 26px 6px 8px}
+.block input{width:65px;padding:5px 4px 5px 8px}
+.block .unit{font:500 .83rem var(--mono)}
+.swap{padding:6px;color:#59647b;font-size:.83rem}
+.swap .ic{width:18px}
+.editLine{gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid #edf0f4}
+.editLine select{max-width:100%}
+.editLine .block{padding:4px 6px}
+.editLine .remove{margin-left:auto}
+.editLine .icon{padding:7px}
+.build-name{flex:1;max-width:420px;font:600 1.24rem var(--mono);padding:10px 12px}
+.board{margin-top:18px;padding:15px 20px 10px;background:#f8fafd;border:1px solid #e2e7f0;border-radius:11px}
+.lane{display:grid;grid-template-columns:var(--label,102px) minmax(0,1fr);align-items:center;gap:10px;color:var(--color)}
+.lane-label{gap:6px;font:600 .87rem var(--mono);letter-spacing:-.035em;overflow-wrap:anywhere;line-height:1.25}
+.track{position:relative;margin-right:19px;height:var(--h,55px)}
+.track:before{content:"";position:absolute;top:50%;left:0;right:0;height:1px;background:#cdd5e2}
+.track:after{content:"";position:absolute;top:50%;left:0;width:var(--until);border-top:1.5px solid var(--color);opacity:.75}
+.guide{position:absolute;height:100%;border-left:1px dashed #dfe5ee}
+.dot{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 5px;display:flex;align-items:center;justify-content:center;border:1px solid var(--color);background:var(--color);border-radius:20px;z-index:2;color:white;font:600 .89rem var(--mono);box-shadow:0 0 0 3px #f8fafd}
+.dot.ghost{background:#f8fafd;color:#7a869d;border:1.5px dashed #a8b3c6}
+.end{position:absolute;top:50%;transform:translate(-50%,-50%);font:bold 1.36rem var(--mono);line-height:1;z-index:3;background:#f8fafd}
+.lane.times .track{height:27px}
+.times .track:before,.times .track:after{display:none}
+.tick{font:normal .75rem var(--mono);transform:translateX(-50%);position:absolute;top:6px;color:#707d94}
+.sourceSettings{margin-left:auto;color:var(--muted)}
+.key{text-align:right;margin:10px 0 0;font-size:.8rem;color:var(--muted)}
+.key b{font:bold 1rem var(--mono);color:var(--ink)}
+.result{background:#fff;border-top:1px solid var(--line);padding:16px 24px;flex-wrap:wrap;gap:10px}
+.output{flex-wrap:wrap;gap:8px}
+.output code,.result strong{font-size:.97rem;overflow-wrap:anywhere}
+.output code{color:var(--pink);font-weight:600}
+.result .status{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:.875rem;color:#087063;font-weight:550}
+.result .status .ic{width:16px}
+.hint{font-size:.9rem;color:var(--muted);margin-top:12px;line-height:1.55}
+.tabset{gap:14px;flex-wrap:wrap}
+.tabset button{border-radius:0;height:54px;position:relative;border:0;padding:0 3px;color:var(--muted)}
+.tabset button[aria-pressed=true]{color:var(--pink);box-shadow:inset 0 -3px var(--pink)}
+.dhead{padding:0 20px;border-bottom:1px solid var(--line)}
+.dhead .row{gap:1px}
+pre{margin:0;background:#192136;color:#eef3ff;font: .91rem/1.65 var(--mono);overflow:auto;padding:20px 24px;tab-size:2}
+pre .kw{color:#f992c4}pre .fn{color:#8edbd5}pre .nm{color:#fcc18a}pre .com{color:#a4b5d1}pre .str{color:#bedc94}
+.explain{display:grid;gap:16px}
+.explain p,.explain li{color:#46546a;margin-top:4px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:.92rem}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.tablewrap{overflow:auto}
+#notes{margin:16px 2px 0;line-height:1.6;color:var(--muted);font-size:.875rem}
+#notes a{font-weight:500}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(92%,535px);max-height:86dvh;box-shadow:0 18px 70px #0f173338}
+dialog::backdrop{background:#101e3d5c}
+dialog h2{font-size:1.25rem}
+dialog p{margin:10px 0;color:#435169}
+dialog h3{margin-top:18px}
+dialog label{display:grid;margin:16px 0 4px;font-weight:600;gap:6px}
+dialog input{width:100%;font-weight:400}
+dialog .endbar{justify-content:flex-end;margin-top:19px}
+dialog .error,#invalid{color:#ad1343}
+.guideTitle{justify-content:space-between}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;background:#17223a;padding:10px 16px;box-shadow:0 5px 15px #20274124;border-radius:8px;z-index:50;pointer-events:none;font-size:.94rem}
+#toast:empty{display:none}
+.empty{padding:16px 9px;line-height:1.55;color:var(--muted)}
+.stage{margin-top:18px;display:grid;align-items:center;gap:13px;border-radius:12px;background-image:radial-gradient(#d9dfec .85px,transparent 1px);background-size:16px 16px;background-color:#f7f9fe;border:1px solid #e1e6f0;min-height:202px;padding:28px 34px}
+.rail{position:relative;display:flex;align-items:center}
+.rail:before{content:"";position:absolute;width:100%;height:1px;border-top:1px dashed #b5c2d7}
+.rail:after{content:"";position:absolute;right:0;width:var(--size,29px);height:var(--size,29px);border:1px dashed #b4bfd1;border-radius:100%;background:#fff8}
+.rail.center{justify-content:center}
+.rail.center:after,.rail.center:before{display:none}
+.ball{display:grid;place-items:center;position:relative;width:var(--size,29px);height:var(--size,29px);color:#fff;background:var(--fill,#be145e);border-radius:50%;z-index:1;font:600 .86rem var(--mono);box-shadow:0 3px 8px #3543671a}
+.ball svg{width:60%;height:60%}
+.ball.single{border-radius:15px}
+@media(min-width:1801px){.shell{border-left:1px solid var(--line)}}
+@media(max-width:1050px){header{padding:0 20px;gap:26px}.brand small{display:none}nav{gap:14px}.topactions{gap:4px}.guideTitle{gap:6px}.topactions .plain span{display:none}.panelpad{padding:18px}.board{padding:12px}.byline{padding:12px}.tabset{gap:8px}}
+@media(max-width:860px){:root{--header:110px}header{align-content:space-between;flex-wrap:wrap;gap:0;padding:12px 18px 0}nav{order:3;width:100%;height:47px;gap:18px}nav button{height:100%}.shell{display:block}aside{display:none;position:fixed;top:var(--header);width:min(100%,390px);box-shadow:12px 20px 55px #1c2b4c31}aside.open{display:flex}#browse{display:inline-flex;margin:0 0 16px}.workspace{padding:18px}#current{margin-bottom:18px}#list .row .star{opacity:1}}
+@media(max-width:620px){.brand{font-size:1rem;gap:6px}.brand svg{width:29px}.topactions button{padding:8px}.topactions button .ic{width:16px}.topactions{gap:0}.topactions #new{font-size:.85rem;gap:4px}header{padding:12px 12px 0}.workspace{padding:16px 12px}h1{font-size:1.42rem}.headname{flex-basis:100%}.titlebar{gap:8px}.titlebar .settings button{padding:7px 9px}.panelpad,.result{padding:14px}.board{padding:12px 9px}.lane{grid-template-columns:minmax(0,1fr);gap:0}.lane-label{font-size:.8rem}.track{margin-left:13px;margin-right:15px}.times .lane-label{display:none}.times .track{margin-bottom:2px}.times .track:after{content:none}.result .status{margin:0}.result{justify-content:space-between}.bar{gap:9px}.bar .row{flex-wrap:wrap;gap:5px}.dhead{padding:0 12px;gap:4px}.tabset{gap:9px}.tabset button{font-size:.86rem;height:44px}.dhead .row{margin:4px 0}.dhead button{padding:5px}.dhead .copyText{display:none}.sourceSettings{width:100%;margin:0}.block{gap:6px;padding:6px}.panel .s-top{flex-wrap:wrap}.stage{padding:24px}.block code{font-size:.88rem}.key{text-align:left}pre{padding:15px;font-size:.85rem}.search input,input,select{font-size:1rem}.guideTitle{gap:4px}#browse{padding:8px 10px}.editLine select{max-width:100%}.editLine .remove{margin-left:0}.tick{font-size:.75rem}.panelpad .sourceSettings{font-size:.8rem}.lane{margin-top:6px}.dhead .row{gap:0}}
+@media(max-width:395px){.brand{font-size:.91rem}.topactions #new .ic{display:none}.topactions button{padding:7px 5px}.guideTitle h2{font-size:1.1rem}.tabset{gap:6px}.dhead{padding:0 7px}.tabset button{font-size:.8rem}.dhead .icon{padding:5px 3px}.workspace{padding:13px 9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.headname .star{opacity:1}
+.item > span:last-child{min-width:0}
+@media(hover:none){#list .row .star{opacity:1}}
+@media(max-width:360px){.brand{gap:4px;letter-spacing:-.05em}.brand svg{width:22px}.topactions button{padding:6px 4px;font-size:.82rem}.topactions #new{font-size:.78rem}.topactions{gap:0}.topactions #guide{padding-left:0}.topactions #guide .ic{width:15px}}
+</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="toolbox" viewBox="0 0 48 42">
+  <path d="M16 12V7c0-2 1-3 3-3h10q3 0 3 3v5" fill="none" stroke="currentColor" stroke-width="4"/>
+  <path d="M3 15q0-5 5-5h32q5 0 5 5v6H3zm1 9h40v11q0 4-5 4H9q-5 0-5-4z" fill="currentColor"/>
+  <path fill="#fff" d="M11 19h5v9h-5zm21 0h5v9h-5z"/>
+</symbol>
+</svg>
+<header>
+  <div class="brand"><svg aria-hidden="true"><use href="#toolbox"/></svg><span><b>RxJS</b> Operator Toolbox</span><small>7.8.2</small></div>
+  <nav id="mode" aria-label="Toolbox sections"></nav>
+  <div class="topactions"><button id="guide" class="plain" title="Guide and credits" aria-label="Guide and credits"><i data-i="info"></i><span>Guide</span></button>
+  <button id="new" class="solid"><i data-i="plus"></i>New tool</button></div>
+</header>
+<div class="shell">
+<aside id="browser">
+  <div class="find"><label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="Find a tool or task" aria-label="Search tools by name or task" maxlength="90"><kbd>/</kbd></label>
+  <div id="filters"></div></div>
+  <div id="list" aria-label="Available tools"></div>
+  <button class="byline" id="about"><i data-i="wrench"></i><span>Toolmaker <strong>ChatGPT · OpenAI Codex</strong></span></button>
+</aside>
+<main>
+  <div class="workspace">
+    <button id="browse" class="light"><i data-i="list"></i>Browse tools</button>
+    <div id="current"></div>
+    <div id="bench"></div>
+    <div id="details" class="panel"></div>
+    <div id="notes"></div>
+  </div>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status"></div>
+<script>/**
+  @license
+  Apache License 2.0 https://github.com/ReactiveX/RxJS/blob/master/LICENSE.txt
+ **/
+/**
+  @license
+  Apache License 2.0 https://github.com/ReactiveX/RxJS/blob/master/LICENSE.txt
+ **/
+/*
+ *****************************************************************************
+    Copyright (c) Microsoft Corporation.
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+    AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+    LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+    OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+    PERFORMANCE OF THIS SOFTWARE.
+*****************************************************************************/
+(function(g,y){"object"===typeof exports&&"undefined"!==typeof module?y(exports):"function"===typeof define&&define.amd?define("rxjs",["exports"],y):y(g.rxjs={})})(this,function(g){function y(b,a){function c(){this.constructor=b}if("function"!==typeof a&&null!==a)throw new TypeError("Class extends value "+String(a)+" is not a constructor or null");Ta(b,a);b.prototype=null===a?Object.create(a):(c.prototype=a.prototype,new c)}function Zd(b,a){var c={},d;for(d in b)Object.prototype.hasOwnProperty.call(b,
+d)&&0>a.indexOf(d)&&(c[d]=b[d]);if(null!=b&&"function"===typeof Object.getOwnPropertySymbols){var e=0;for(d=Object.getOwnPropertySymbols(b);e<d.length;e++)0>a.indexOf(d[e])&&Object.prototype.propertyIsEnumerable.call(b,d[e])&&(c[d[e]]=b[d[e]])}return c}function $d(b,a,c,d){function e(a){return a instanceof c?a:new c(function(b){b(a)})}return new (c||(c=Promise))(function(c,h){function f(a){try{z(d.next(a))}catch(v){h(v)}}function k(a){try{z(d["throw"](a))}catch(v){h(v)}}function z(a){a.done?c(a.value):
+e(a.value).then(f,k)}z((d=d.apply(b,a||[])).next())})}function Ua(b,a){function c(a){return function(b){return d([a,b])}}function d(c){if(f)throw new TypeError("Generator is already executing.");for(;e;)try{if(f=1,h&&(l=c[0]&2?h["return"]:c[0]?h["throw"]||((l=h["return"])&&l.call(h),0):h.next)&&!(l=l.call(h,c[1])).done)return l;if(h=0,l)c=[c[0]&2,l.value];switch(c[0]){case 0:case 1:l=c;break;case 4:return e.label++,{value:c[1],done:!1};case 5:e.label++;h=c[1];c=[0];continue;case 7:c=e.ops.pop();e.trys.pop();
+continue;default:if(!(l=e.trys,l=0<l.length&&l[l.length-1])&&(6===c[0]||2===c[0])){e=0;continue}if(3===c[0]&&(!l||c[1]>l[0]&&c[1]<l[3]))e.label=c[1];else if(6===c[0]&&e.label<l[1])e.label=l[1],l=c;else if(l&&e.label<l[2])e.label=l[2],e.ops.push(c);else{l[2]&&e.ops.pop();e.trys.pop();continue}}c=a.call(b,e)}catch(p){c=[6,p],h=0}finally{f=l=0}if(c[0]&5)throw c[1];return{value:c[0]?c[1]:void 0,done:!0}}var e={label:0,sent:function(){if(l[0]&1)throw l[1];return l[1]},trys:[],ops:[]},f,h,l,k;return k=
+{next:c(0),"throw":c(1),"return":c(2)},"function"===typeof Symbol&&(k[Symbol.iterator]=function(){return this}),k}function F(b){var a="function"===typeof Symbol&&Symbol.iterator,c=a&&b[a],d=0;if(c)return c.call(b);if(b&&"number"===typeof b.length)return{next:function(){b&&d>=b.length&&(b=void 0);return{value:b&&b[d++],done:!b}}};throw new TypeError(a?"Object is not iterable.":"Symbol.iterator is not defined.");}function w(b,a){var c="function"===typeof Symbol&&b[Symbol.iterator];if(!c)return b;b=
+c.call(b);var d,e=[],f;try{for(;(void 0===a||0<a--)&&!(d=b.next()).done;)e.push(d.value)}catch(h){f={error:h}}finally{try{d&&!d.done&&(c=b["return"])&&c.call(b)}finally{if(f)throw f.error;}}return e}function x(b,a,c){if(c||2===arguments.length)for(var d=0,e=a.length,f;d<e;d++)!f&&d in a||(f||(f=Array.prototype.slice.call(a,0,d)),f[d]=a[d]);return b.concat(f||Array.prototype.slice.call(a))}function ba(b){return this instanceof ba?(this.v=b,this):new ba(b)}function ae(b,a,c){function d(a){k[a]&&(z[a]=
+function(c){return new Promise(function(b,d){1<p.push([a,c,b,d])||e(a,c)})})}function e(a,c){try{var b=k[a](c);b.value instanceof ba?Promise.resolve(b.value.v).then(f,h):l(p[0][2],b)}catch(u){l(p[0][3],u)}}function f(a){e("next",a)}function h(a){e("throw",a)}function l(a,c){(a(c),p.shift(),p.length)&&e(p[0][0],p[0][1])}if(!Symbol.asyncIterator)throw new TypeError("Symbol.asyncIterator is not defined.");var k=c.apply(b,a||[]),z,p=[];return z={},d("next"),d("throw"),d("return"),z[Symbol.asyncIterator]=
+function(){return this},z}function be(b){function a(a){e[a]=b[a]&&function(d){return new Promise(function(e,f){d=b[a](d);c(e,f,d.done,d.value)})}}function c(a,c,b,d){Promise.resolve(d).then(function(c){a({value:c,done:b})},c)}if(!Symbol.asyncIterator)throw new TypeError("Symbol.asyncIterator is not defined.");var d=b[Symbol.asyncIterator],e;return d?d.call(b):(b="function"===typeof F?F(b):b[Symbol.iterator](),e={},a("next"),a("throw"),a("return"),e[Symbol.asyncIterator]=function(){return this},e)}
+function t(b){return"function"===typeof b}function R(b){b=b(function(a){Error.call(a);a.stack=Error().stack});b.prototype=Object.create(Error.prototype);return b.prototype.constructor=b}function M(b,a){b&&(a=b.indexOf(a),0<=a&&b.splice(a,1))}function Ib(b){return b instanceof D||b&&"closed"in b&&t(b.remove)&&t(b.add)&&t(b.unsubscribe)}function Jb(b){ca.setTimeout(function(){var a=S.onUnhandledError;if(a)a(b);else throw b;})}function C(){}function J(b,a,c){return{kind:b,value:a,error:c}}function Ba(b){if(S.useDeprecatedSynchronousErrorHandling){var a=
+!U;a&&(U={errorThrown:!1,error:null});b();if(a&&(a=U,b=a.errorThrown,a=a.error,U=null,b))throw a;}else b()}function Ca(b){S.useDeprecatedSynchronousErrorHandling?S.useDeprecatedSynchronousErrorHandling&&U&&(U.errorThrown=!0,U.error=b):Jb(b)}function Wa(b,a){var c=S.onStoppedNotification;c&&ca.setTimeout(function(){return c(b,a)})}function E(b){return b}function Xa(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return Kb(b)}function Kb(b){return 0===b.length?E:1===b.length?b[0]:function(a){return b.reduce(function(a,
+b){return b(a)},a)}}function Lb(b){var a;return null!==(a=null!==b&&void 0!==b?b:S.Promise)&&void 0!==a?a:Promise}function ce(b){var a;(a=b&&b instanceof na)||(a=b&&t(b.next)&&t(b.error)&&t(b.complete)&&Ib(b));return a}function n(b){return function(a){if(t(null===a||void 0===a?void 0:a.lift))return a.lift(function(a){try{return b(a,this)}catch(d){this.error(d)}});throw new TypeError("Unable to lift unknown Observable type");}}function m(b,a,c,d,e){return new Ya(b,a,c,d,e)}function Za(){return n(function(b,
+a){var c=null;b._refCount++;var d=m(a,void 0,void 0,void 0,function(){if(!b||0>=b._refCount||0<--b._refCount)c=null;else{var d=b._connection,f=c;c=null;!d||f&&d!==f||d.unsubscribe();a.unsubscribe()}});b.subscribe(d);d.closed||(c=b.connect())})}function Mb(b){return new r(function(a){var c=b||Da,d=c.now(),e=0,f=function(){a.closed||(e=N.requestAnimationFrame(function(h){e=0;var l=c.now();a.next({timestamp:b?l:h,elapsed:l-d});f()}))};f();return function(){e&&N.cancelAnimationFrame(e)}})}function Nb(b){return b in
+$a?(delete $a[b],!0):!1}function de(b){return new r(function(a){return b.schedule(function(){return a.complete()})})}function Ea(b){return b&&t(b.schedule)}function oa(b){return t(b[b.length-1])?b.pop():void 0}function O(b){return Ea(b[b.length-1])?b.pop():void 0}function Ob(b){return Symbol.asyncIterator&&t(null===b||void 0===b?void 0:b[Symbol.asyncIterator])}function Pb(b){return new TypeError("You provided "+(null!==b&&"object"===typeof b?"an invalid object":"'"+b+"'")+" where a stream was expected. You can provide an Observable, Promise, ReadableStream, Array, AsyncIterable, or Iterable.")}
+function Qb(b){return t(null===b||void 0===b?void 0:b[ab])}function Rb(b){return ae(this,arguments,function(){var a,c,d,e;return Ua(this,function(f){switch(f.label){case 0:a=b.getReader(),f.label=1;case 1:f.trys.push([1,,9,10]),f.label=2;case 2:return[4,ba(a.read())];case 3:return c=f.sent(),d=c.value,(e=c.done)?[4,ba(void 0)]:[3,5];case 4:return[2,f.sent()];case 5:return[4,ba(d)];case 6:return[4,f.sent()];case 7:return f.sent(),[3,2];case 8:return[3,10];case 9:return a.releaseLock(),[7];case 10:return[2]}})})}
+function q(b){if(b instanceof r)return b;if(null!=b){if(t(b[pa]))return ee(b);if(bb(b))return fe(b);if(t(null===b||void 0===b?void 0:b.then))return ge(b);if(Ob(b))return Sb(b);if(Qb(b))return he(b);if(t(null===b||void 0===b?void 0:b.getReader))return Sb(Rb(b))}throw Pb(b);}function ee(b){return new r(function(a){var c=b[pa]();if(t(c.subscribe))return c.subscribe(a);throw new TypeError("Provided object does not correctly implement Symbol.observable");})}function fe(b){return new r(function(a){for(var c=
+0;c<b.length&&!a.closed;c++)a.next(b[c]);a.complete()})}function ge(b){return new r(function(a){b.then(function(c){a.closed||(a.next(c),a.complete())},function(c){return a.error(c)}).then(null,Jb)})}function he(b){return new r(function(a){var c,d;try{for(var e=F(b),f=e.next();!f.done;f=e.next())if(a.next(f.value),a.closed)return}catch(h){c={error:h}}finally{try{f&&!f.done&&(d=e.return)&&d.call(e)}finally{if(c)throw c.error;}}a.complete()})}function Sb(b){return new r(function(a){ie(b,a).catch(function(c){return a.error(c)})})}
+function ie(b,a){var c,d,e,f;return $d(this,void 0,void 0,function(){var h,l;return Ua(this,function(k){switch(k.label){case 0:k.trys.push([0,5,6,11]),c=be(b),k.label=1;case 1:return[4,c.next()];case 2:if(d=k.sent(),d.done)return[3,4];h=d.value;a.next(h);if(a.closed)return[2];k.label=3;case 3:return[3,1];case 4:return[3,11];case 5:return l=k.sent(),e={error:l},[3,11];case 6:return k.trys.push([6,,9,10]),d&&!d.done&&(f=c.return)?[4,f.call(c)]:[3,8];case 7:k.sent(),k.label=8;case 8:return[3,10];case 9:if(e)throw e.error;
+return[7];case 10:return[7];case 11:return a.complete(),[2]}})})}function G(b,a,c,d,e){void 0===d&&(d=0);void 0===e&&(e=!1);a=a.schedule(function(){c();e?b.add(this.schedule(null,d)):this.unsubscribe()},d);b.add(a);if(!e)return a}function qa(b,a){void 0===a&&(a=0);return n(function(c,d){c.subscribe(m(d,function(c){return G(d,b,function(){return d.next(c)},a)},function(){return G(d,b,function(){return d.complete()},a)},function(c){return G(d,b,function(){return d.error(c)},a)}))})}function ra(b,a){void 0===
+a&&(a=0);return n(function(c,d){d.add(b.schedule(function(){return c.subscribe(d)},a))})}function je(b,a){return new r(function(c){var d=0;return a.schedule(function(){d===b.length?c.complete():(c.next(b[d++]),c.closed||this.schedule())})})}function Tb(b,a){return new r(function(c){var d;G(c,a,function(){d=b[ab]();G(c,a,function(){var a,b,h;try{a=d.next(),b=a.value,h=a.done}catch(l){c.error(l);return}h?c.complete():c.next(b)},0,!0)});return function(){return t(null===d||void 0===d?void 0:d.return)&&
+d.return()}})}function Ub(b,a){if(!b)throw Error("Iterable cannot be null");return new r(function(c){G(c,a,function(){var d=b[Symbol.asyncIterator]();G(c,a,function(){d.next().then(function(a){a.done?c.complete():c.next(a.value)})},0,!0)})})}function Vb(b,a){if(null!=b){if(t(b[pa]))return q(b).pipe(ra(a),qa(a));if(bb(b))return je(b,a);if(t(null===b||void 0===b?void 0:b.then))return q(b).pipe(ra(a),qa(a));if(Ob(b))return Ub(b,a);if(Qb(b))return Tb(b,a);if(t(null===b||void 0===b?void 0:b.getReader))return Ub(Rb(b),
+a)}throw Pb(b);}function P(b,a){return a?Vb(b,a):q(b)}function cb(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];a=O(b);return P(b,a)}function Wb(b,a){var c=t(b)?b:function(){return b},d=function(a){return a.error(c())};return new r(a?function(c){return a.schedule(d,0,c)}:d)}function Fa(b,a){var c,d,e,f=b.kind,h=b.value;b=b.error;if("string"!==typeof f)throw new TypeError('Invalid notification, missing "kind"');"N"===f?null===(c=a.next)||void 0===c?void 0:c.call(a,h):"E"===f?null===(d=
+a.error)||void 0===d?void 0:d.call(a,b):null===(e=a.complete)||void 0===e?void 0:e.call(a)}function db(b){return b instanceof Date&&!isNaN(b)}function eb(b,a){b=db(b)?{first:b}:"number"===typeof b?{each:b}:b;var c=b.first,d=b.each,e=b.with,f=void 0===e?ke:e,e=b.scheduler,h=void 0===e?null!==a&&void 0!==a?a:I:e;a=b.meta;var l=void 0===a?null:a;if(null==c&&null==d)throw new TypeError("No timeout provided.");return n(function(a,b){var e,k,z=null,g=0,u=function(a){k=G(b,h,function(){try{e.unsubscribe(),
+q(f({meta:l,lastValue:z,seen:g})).subscribe(b)}catch(V){b.error(V)}},a)};e=a.subscribe(m(b,function(a){null===k||void 0===k?void 0:k.unsubscribe();g++;b.next(z=a);0<d&&u(d)},void 0,void 0,function(){(null===k||void 0===k?0:k.closed)||(null===k||void 0===k?void 0:k.unsubscribe());z=null}));!g&&u(null!=c?"number"===typeof c?c:+c-h.now():d)})}function ke(b){throw new Xb(b);}function Q(b,a){return n(function(c,d){var e=0;c.subscribe(m(d,function(c){d.next(b.call(a,c,e++))}))})}function W(b){return Q(function(a){return le(a)?
+b.apply(void 0,x([],w(a))):b(a)})}function Ga(b,a,c,d){if(c)if(Ea(c))d=c;else return function(){for(var e=[],f=0;f<arguments.length;f++)e[f]=arguments[f];return Ga(b,a,d).apply(this,e).pipe(W(c))};return d?function(){for(var c=[],f=0;f<arguments.length;f++)c[f]=arguments[f];return Ga(b,a).apply(this,c).pipe(ra(d),qa(d))}:function(){for(var c=this,d=[],h=0;h<arguments.length;h++)d[h]=arguments[h];var l=new fb,k=!0;return new r(function(e){e=l.subscribe(e);if(k){var f=k=!1,h=!1;a.apply(c,x(x([],w(d)),
+[function(){for(var a=[],c=0;c<arguments.length;c++)a[c]=arguments[c];if(b&&(c=a.shift(),null!=c)){l.error(c);return}l.next(1<a.length?a:a[0]);h=!0;f&&l.complete()}]));h&&l.complete();f=!0}return e})}}function Yb(b){if(1===b.length){var a=b[0];if(me(a))return{args:a,keys:null};if(a&&"object"===typeof a&&ne(a)===oe)return b=pe(a),{args:b.map(function(c){return a[c]}),keys:b}}return{args:b,keys:null}}function Zb(b,a){return b.reduce(function(c,b,e){return c[b]=a[e],c},{})}function $b(){for(var b=[],
+a=0;a<arguments.length;a++)b[a]=arguments[a];var c=O(b),a=oa(b),b=Yb(b),d=b.args,e=b.keys;if(0===d.length)return P([],c);c=new r(ac(d,c,e?function(a){return Zb(e,a)}:E));return a?c.pipe(W(a)):c}function ac(b,a,c){void 0===c&&(c=E);return function(d){bc(a,function(){for(var e=b.length,f=Array(e),h=e,l=e,k=function(e){bc(a,function(){var k=!1;P(b[e],a).subscribe(m(d,function(a){f[e]=a;k||(k=!0,l--);l||d.next(c(f.slice()))},function(){--h||d.complete()}))},d)},g=0;g<e;g++)k(g)},d)}}function bc(b,a,c){b?
+G(c,b,a):a()}function gb(b,a,c,d,e,f,h,l){var k=[],g=0,p=0,v=!1,B=function(a){return g<d?n(a):k.push(a)},n=function(b){f&&a.next(b);g++;var l=!1;q(c(b,p++)).subscribe(m(a,function(c){null===e||void 0===e?void 0:e(c);f?B(c):a.next(c)},function(){l=!0},void 0,function(){if(l)try{g--;for(var c=function(){var c=k.shift();h?G(a,h,function(){return n(c)}):n(c)};k.length&&g<d;)c();!v||k.length||g||a.complete()}catch(X){a.error(X)}}))};b.subscribe(m(a,B,function(){v=!0;!v||k.length||g||a.complete()}));return function(){null===
+l||void 0===l?void 0:l()}}function H(b,a,c){void 0===c&&(c=Infinity);if(t(a))return H(function(c,e){return Q(function(b,d){return a(c,b,e,d)})(q(b(c,e)))},c);"number"===typeof a&&(c=a);return n(function(a,e){return gb(a,e,b,c)})}function sa(b){void 0===b&&(b=Infinity);return H(E,b)}function Ha(){return sa(1)}function ta(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return Ha()(P(b,O(b)))}function Ia(b){return new r(function(a){q(b()).subscribe(a)})}function hb(b,a,c,d){t(c)&&(d=c,c=
+void 0);if(d)return hb(b,a,c).pipe(W(d));d=w(qe(b)?re.map(function(d){return function(e){return b[d](a,e,c)}}):se(b)?te.map(cc(b,a)):ue(b)?ve.map(cc(b,a)):[],2);var e=d[0],f=d[1];if(!e&&bb(b))return H(function(b){return hb(b,a,c)})(q(b));if(!e)throw new TypeError("Invalid event target");return new r(function(a){var c=function(){for(var c=[],b=0;b<arguments.length;b++)c[b]=arguments[b];return a.next(1<c.length?c:c[0])};e(c);return function(){return f(c)}})}function cc(b,a){return function(c){return function(d){return b[c](a,
+d)}}}function se(b){return t(b.addListener)&&t(b.removeListener)}function ue(b){return t(b.on)&&t(b.off)}function qe(b){return t(b.addEventListener)&&t(b.removeEventListener)}function dc(b,a,c){return c?dc(b,a).pipe(W(c)):new r(function(c){var d=function(){for(var a=[],b=0;b<arguments.length;b++)a[b]=arguments[b];return c.next(1===a.length?a[0]:a)},f=b(d);return t(a)?function(){return a(d,f)}:void 0})}function Y(b,a,c){void 0===b&&(b=0);void 0===c&&(c=ib);var d=-1;null!=a&&(Ea(a)?c=a:d=a);return new r(function(a){var e=
+db(b)?+b-c.now():b;0>e&&(e=0);var h=0;return c.schedule(function(){a.closed||(a.next(h++),0<=d?this.schedule(void 0,d):a.complete())},e)})}function ec(b,a){void 0===b&&(b=0);void 0===a&&(a=I);0>b&&(b=0);return Y(b,b,a)}function ea(b){return 1===b.length&&we(b[0])?b[0]:b}function fc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=ea(b);return new r(function(a){var b=0,d=function(){if(b<c.length){var e=void 0;try{e=q(c[b++])}catch(k){d();return}var f=new Ya(a,void 0,C,C);e.subscribe(f);
+f.add(d)}else a.complete()};d()})}function gc(b,a){return function(c,d){return!b.call(a,c,d)}}function K(b,a){return n(function(c,d){var e=0;c.subscribe(m(d,function(c){return b.call(a,c,e++)&&d.next(c)}))})}function hc(b){return function(a){for(var c=[],d=function(d){c.push(q(b[d]).subscribe(m(a,function(b){if(c){for(var e=0;e<c.length;e++)e!==d&&c[e].unsubscribe();c=null}a.next(b)})))},e=0;c&&!a.closed&&e<b.length;e++)d(e)}}function jb(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];
+var c=oa(b),d=ea(b);return d.length?new r(function(a){var b=d.map(function(){return[]}),e=d.map(function(){return!1});a.add(function(){b=e=null});for(var l=function(f){q(d[f]).subscribe(m(a,function(d){b[f].push(d);b.every(function(a){return a.length})&&(d=b.map(function(a){return a.shift()}),a.next(c?c.apply(void 0,x([],w(d))):d),b.some(function(a,c){return!a.length&&e[c]})&&a.complete())},function(){e[f]=!0;!b[f].length&&a.complete()}))},k=0;!a.closed&&k<d.length;k++)l(k);return function(){b=e=
+null}}):L}function kb(b){return n(function(a,c){var d=!1,e=null,f=null,h=!1,l=function(){null===f||void 0===f?void 0:f.unsubscribe();f=null;if(d){d=!1;var a=e;e=null;c.next(a)}h&&c.complete()},k=function(){f=null;h&&c.complete()};a.subscribe(m(c,function(a){d=!0;e=a;f||q(b(a)).subscribe(f=m(c,l,k))},function(){h=!0;d&&f&&!f.closed||c.complete()}))})}function ic(b,a){void 0===a&&(a=I);return kb(function(){return Y(b,a)})}function jc(b){return n(function(a,c){var d=[];a.subscribe(m(c,function(a){return d.push(a)},
+function(){c.next(d);c.complete()}));q(b).subscribe(m(c,function(){var a=d;d=[];c.next(a)},C));return function(){d=null}})}function kc(b,a){void 0===a&&(a=null);a=null!==a&&void 0!==a?a:b;return n(function(c,d){var e=[],f=0;c.subscribe(m(d,function(c){var h,k,g,p,v=null;0===f++%a&&e.push([]);try{for(var m=F(e),n=m.next();!n.done;n=m.next()){var u=n.value;u.push(c);b<=u.length&&(v=null!==v&&void 0!==v?v:[],v.push(u))}}catch(X){h={error:X}}finally{try{n&&!n.done&&(k=m.return)&&k.call(m)}finally{if(h)throw h.error;
+}}if(v)try{for(var da=F(v),V=da.next();!V.done;V=da.next())u=V.value,M(e,u),d.next(u)}catch(X){g={error:X}}finally{try{V&&!V.done&&(p=da.return)&&p.call(da)}finally{if(g)throw g.error;}}},function(){var a,c;try{for(var b=F(e),f=b.next();!f.done;f=b.next())d.next(f.value)}catch(p){a={error:p}}finally{try{f&&!f.done&&(c=b.return)&&c.call(b)}finally{if(a)throw a.error;}}d.complete()},void 0,function(){e=null}))})}function lc(b){for(var a,c,d=[],e=1;e<arguments.length;e++)d[e-1]=arguments[e];var f=null!==
+(a=O(d))&&void 0!==a?a:I,h=null!==(c=d[0])&&void 0!==c?c:null,l=d[1]||Infinity;return n(function(a,c){var d=[],e=!1,k=function(a){var b=a.buffer;a.subs.unsubscribe();M(d,a);c.next(b);e&&g()},g=function(){if(d){var a=new D;c.add(a);var e={buffer:[],subs:a};d.push(e);G(a,f,function(){return k(e)},b)}};null!==h&&0<=h?G(c,f,g,h,!0):e=!0;g();var z=m(c,function(a){var c,b,e=d.slice();try{for(var f=F(e),h=f.next();!h.done;h=f.next()){var g=h.value,p=g.buffer;p.push(a);l<=p.length&&k(g)}}catch(ze){c={error:ze}}finally{try{h&&
+!h.done&&(b=f.return)&&b.call(f)}finally{if(c)throw c.error;}}},function(){for(;null===d||void 0===d?0:d.length;)c.next(d.shift().buffer);null===z||void 0===z?void 0:z.unsubscribe();c.complete();c.unsubscribe()},void 0,function(){return d=null});a.subscribe(z)})}function mc(b,a){return n(function(c,d){var e=[];q(b).subscribe(m(d,function(c){var b=[];e.push(b);var f=new D;f.add(q(a(c)).subscribe(m(d,function(){M(e,b);d.next(b);f.unsubscribe()},C)))},C));c.subscribe(m(d,function(a){var c,b;try{for(var d=
+F(e),f=d.next();!f.done;f=d.next())f.value.push(a)}catch(p){c={error:p}}finally{try{f&&!f.done&&(b=d.return)&&b.call(d)}finally{if(c)throw c.error;}}},function(){for(;0<e.length;)d.next(e.shift());d.complete()}))})}function nc(b){return n(function(a,c){var d=null,e=null,f=function(){null===e||void 0===e?void 0:e.unsubscribe();var a=d;d=[];a&&c.next(a);q(b()).subscribe(e=m(c,f,C))};f();a.subscribe(m(c,function(a){return null===d||void 0===d?void 0:d.push(a)},function(){d&&c.next(d);c.complete()},void 0,
+function(){return d=e=null}))})}function lb(b){return n(function(a,c){var d=null,e=!1,f,d=a.subscribe(m(c,void 0,void 0,function(h){f=q(b(h,lb(b)(a)));d?(d.unsubscribe(),d=null,f.subscribe(c)):e=!0}));e&&(d.unsubscribe(),d=null,f.subscribe(c))})}function oc(b,a,c,d,e){return function(f,h){var l=c,k=a,g=0;f.subscribe(m(h,function(a){var c=g++;k=l?b(k,a,c):(l=!0,a);d&&h.next(k)},e&&function(){l&&h.next(k);h.complete()}))}}function fa(b,a){return n(oc(b,a,2<=arguments.length,!1,!0))}function mb(){return n(function(b,
+a){fa(Ae,[])(b).subscribe(a)})}function pc(b,a){return Xa(mb(),H(function(a){return b(a)}),a?W(a):E)}function Ja(b){return pc($b,b)}function nb(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return(a=oa(b))?Xa(nb.apply(void 0,x([],w(b))),W(a)):n(function(a,d){ac(x([a],w(ea(b))))(d)})}function qc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return nb.apply(void 0,x([],w(b)))}function Ka(b,a){return t(a)?H(b,a,1):H(b,1)}function rc(b,a){return t(a)?Ka(function(){return b},
+a):Ka(function(){return b})}function sc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=O(b);return n(function(a,e){Ha()(P(x([a],w(b)),c)).subscribe(e)})}function tc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return sc.apply(void 0,x([],w(b)))}function Be(b){return new r(function(a){return b.subscribe(a)})}function La(b,a){void 0===a&&(a=Ce);var c=a.connector;return n(function(a,e){var d=c();q(b(Be(d))).subscribe(e);e.add(a.subscribe(d))})}function uc(b){return fa(function(a,
+c,d){return!b||b(c,d)?a+1:a},0)}function vc(b){return n(function(a,c){var d=!1,e=null,f=null,h=function(){null===f||void 0===f?void 0:f.unsubscribe();f=null;if(d){d=!1;var a=e;e=null;c.next(a)}};a.subscribe(m(c,function(a){null===f||void 0===f?void 0:f.unsubscribe();d=!0;e=a;f=m(c,h,C);q(b(a)).subscribe(f)},function(){h();c.complete()},void 0,function(){e=f=null}))})}function wc(b,a){void 0===a&&(a=I);return n(function(c,d){function e(){var c=l+b,e=a.now();e<c?(f=this.schedule(void 0,c-e),d.add(f)):
+k()}var f=null,h=null,l=null,k=function(){if(f){f.unsubscribe();f=null;var a=h;h=null;d.next(a)}};c.subscribe(m(d,function(c){h=c;l=a.now();f||(f=a.schedule(e,b),d.add(f))},function(){k();d.complete()},void 0,function(){h=f=null}))})}function ua(b){return n(function(a,c){var d=!1;a.subscribe(m(c,function(a){d=!0;c.next(a)},function(){d||c.next(b);c.complete()}))})}function ga(b){return 0>=b?function(){return L}:n(function(a,c){var d=0;a.subscribe(m(c,function(a){++d<=b&&(c.next(a),b<=d&&c.complete())}))})}
+function ob(){return n(function(b,a){b.subscribe(m(a,C))})}function pb(b){return Q(function(){return b})}function Ma(b,a){return a?function(c){return ta(a.pipe(ga(1),ob()),c.pipe(Ma(b)))}:H(function(a,d){return q(b(a,d)).pipe(ga(1),pb(a))})}function xc(b,a){void 0===a&&(a=I);var c=Y(b,a);return Ma(function(){return c})}function yc(){return n(function(b,a){b.subscribe(m(a,function(c){return Fa(c,a)}))})}function zc(b,a){return n(function(c,d){var e=new Set;c.subscribe(m(d,function(a){var c=b?b(a):
+a;e.has(c)||(e.add(c),d.next(a))}));a&&q(a).subscribe(m(d,function(){return e.clear()},C))})}function qb(b,a){void 0===a&&(a=E);b=null!==b&&void 0!==b?b:De;return n(function(c,d){var e,f=!0;c.subscribe(m(d,function(c){var h=a(c);if(f||!b(e,h))f=!1,e=h,d.next(c)}))})}function De(b,a){return b===a}function Ac(b,a){return qb(function(c,d){return a?a(c[b],d[b]):c[b]===d[b]})}function va(b){void 0===b&&(b=Ee);return n(function(a,c){var d=!1;a.subscribe(m(c,function(a){d=!0;c.next(a)},function(){return d?
+c.complete():c.error(b())}))})}function Ee(){return new Z}function Bc(b,a){if(0>b)throw new rb;var c=2<=arguments.length;return function(d){return d.pipe(K(function(a,c){return c===b}),ga(1),c?ua(a):va(function(){return new rb}))}}function Cc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return function(a){return ta(a,cb.apply(void 0,x([],w(b))))}}function Dc(b,a){return n(function(c,d){var e=0;c.subscribe(m(d,function(f){b.call(a,f,e++,c)||(d.next(!1),d.complete())},function(){d.next(!0);
+d.complete()}))})}function Na(b,a){return a?function(c){return c.pipe(Na(function(c,e){return q(b(c,e)).pipe(Q(function(b,d){return a(c,b,e,d)}))}))}:n(function(a,d){var c=0,f=null,h=!1;a.subscribe(m(d,function(a){f||(f=m(d,void 0,function(){f=null;h&&d.complete()}),q(b(a,c++)).subscribe(f))},function(){h=!0;!f&&d.complete()}))})}function Oa(){return Na(E)}function Ec(b,a,c){void 0===a&&(a=Infinity);a=1>(a||0)?Infinity:a;return n(function(d,e){return gb(d,e,b,a,void 0,!0,c)})}function Fc(b){return n(function(a,
+c){try{a.subscribe(c)}finally{c.add(b)}})}function Gc(b,a){return n(Hc(b,a,"value"))}function Hc(b,a,c){var d="index"===c;return function(c,f){var e=0;c.subscribe(m(f,function(h){var l=e++;b.call(a,h,l,c)&&(f.next(d?l:h),f.complete())},function(){f.next(d?-1:void 0);f.complete()}))}}function Ic(b,a){return n(Hc(b,a,"index"))}function Jc(b,a){var c=2<=arguments.length;return function(d){return d.pipe(b?K(function(a,c){return b(a,c,d)}):E,ga(1),c?ua(a):va(function(){return new Z}))}}function Kc(b,a,
+c,d){return n(function(e,f){function h(a,c){var b=new r(function(a){v++;var b=c.subscribe(a);return function(){b.unsubscribe();0===--v&&n&&Va.unsubscribe()}});b.key=a;return b}var l;a&&"function"!==typeof a?(c=a.duration,l=a.element,d=a.connector):l=a;var k=new Map,g=function(a){k.forEach(a);a(f)},p=function(a){return g(function(c){return c.error(a)})},v=0,n=!1,Va=new Ya(f,function(a){try{var e=b(a),g=k.get(e);if(!g){k.set(e,g=d?d():new A);var z=h(e,g);f.next(z);if(c){var v=m(g,function(){g.complete();
+null===v||void 0===v?void 0:v.unsubscribe()},void 0,void 0,function(){return k.delete(e)});Va.add(q(c(z)).subscribe(v))}}g.next(l?l(a):a)}catch(xe){p(xe)}},function(){return g(function(a){return a.complete()})},p,function(){return k.clear()},function(){n=!0;return 0===v});e.subscribe(Va)})}function Lc(){return n(function(b,a){b.subscribe(m(a,function(){a.next(!1);a.complete()},function(){a.next(!0);a.complete()}))})}function sb(b){return 0>=b?function(){return L}:n(function(a,c){var d=[];a.subscribe(m(c,
+function(a){d.push(a);b<d.length&&d.shift()},function(){var a,b;try{for(var h=F(d),l=h.next();!l.done;l=h.next())c.next(l.value)}catch(k){a={error:k}}finally{try{l&&!l.done&&(b=h.return)&&b.call(h)}finally{if(a)throw a.error;}}c.complete()},void 0,function(){d=null}))})}function Mc(b,a){var c=2<=arguments.length;return function(d){return d.pipe(b?K(function(a,c){return b(a,c,d)}):E,sb(1),c?ua(a):va(function(){return new Z}))}}function Nc(){return n(function(b,a){b.subscribe(m(a,function(c){a.next(Pa.createNext(c))},
+function(){a.next(Pa.createComplete());a.complete()},function(c){a.next(Pa.createError(c));a.complete()}))})}function Oc(b){return fa(t(b)?function(a,c){return 0<b(a,c)?a:c}:function(a,c){return a>c?a:c})}function Pc(b,a,c){void 0===c&&(c=Infinity);if(t(a))return H(function(){return b},a,c);"number"===typeof a&&(c=a);return H(function(){return b},c)}function Qc(b,a,c){void 0===c&&(c=Infinity);return n(function(d,e){var f=a;return gb(d,e,function(a,c){return b(f,a,c)},c,function(a){f=a},!1,void 0,
+function(){return f=null})})}function Rc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=O(b),d="number"===typeof b[b.length-1]?b.pop():Infinity;return n(function(a,f){sa(d)(P(x([a],w(b)),c)).subscribe(f)})}function Sc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return Rc.apply(void 0,x([],w(b)))}function Tc(b){return fa(t(b)?function(a,c){return 0>b(a,c)?a:c}:function(a,c){return a<c?a:c})}function Qa(b,a){var c=t(b)?b:function(){return b};return t(a)?La(a,{connector:c}):
+function(a){return new Ra(a,c)}}function Uc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=ea(b);return function(a){return fc.apply(void 0,x([a],w(c)))}}function Vc(){return n(function(b,a){var c,d=!1;b.subscribe(m(a,function(b){var e=c;c=b;d&&a.next([e,b]);d=!0}))})}function Wc(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=b.length;if(0===c)throw Error("list of properties cannot be empty.");return Q(function(a){var d=a;for(a=0;a<c;a++)if(d=null===d||void 0===
+d?void 0:d[b[a]],"undefined"===typeof d)return;return d})}function Xc(b){return b?function(a){return La(b)(a)}:function(a){return Qa(new A)(a)}}function Yc(b){return function(a){var c=new Zc(b);return new Ra(a,function(){return c})}}function $c(){return function(b){var a=new fb;return new Ra(b,function(){return a})}}function ad(b,a,c,d){c&&!t(c)&&(d=c);var e=t(c)?c:void 0;return function(c){return Qa(new ha(b,a,d),e)(c)}}function tb(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return b.length?
+n(function(a,d){hc(x([a],w(b)))(d)}):E}function bd(b){var a,c=Infinity,d;null!=b&&("object"===typeof b?(a=b.count,c=void 0===a?Infinity:a,d=b.delay):c=b);return 0>=c?function(){return L}:n(function(a,b){var e=0,f,k=function(){null===f||void 0===f?void 0:f.unsubscribe();f=null;if(null!=d){var a="number"===typeof d?Y(d):q(d(e)),c=m(b,function(){c.unsubscribe();g()});a.subscribe(c)}else g()},g=function(){var d=!1;f=a.subscribe(m(b,void 0,function(){++e<c?f?k():d=!0:b.complete()}));d&&k()};g()})}function cd(b){return n(function(a,
+c){var d,e=!1,f,h=!1,l=!1,k=function(){f||(f=new A,q(b(f)).subscribe(m(c,function(){d?g():e=!0},function(){h=!0;l&&h&&c.complete()})));return f},g=function(){l=!1;d=a.subscribe(m(c,void 0,function(){(l=!0,h)&&(c.complete(),!0)||k().next()}));e&&(d.unsubscribe(),d=null,e=!1,g())};g()})}function dd(b){void 0===b&&(b=Infinity);b=b&&"object"===typeof b?b:{count:b};var a=b.count,c=void 0===a?Infinity:a,d=b.delay;b=b.resetOnSuccess;var e=void 0===b?!1:b;return 0>=c?E:n(function(a,b){var f=0,h,g=function(){var l=
+!1;h=a.subscribe(m(b,function(a){e&&(f=0);b.next(a)},void 0,function(a){if(f++<c){var e=function(){h?(h.unsubscribe(),h=null,g()):l=!0};if(null!=d){a="number"===typeof d?Y(d):q(d(a,f));var k=m(b,function(){k.unsubscribe();e()},function(){b.complete()});a.subscribe(k)}else e()}else b.error(a)}));l&&(h.unsubscribe(),h=null,g())};g()})}function ed(b){return n(function(a,c){var d,e=!1,f,h=function(){d=a.subscribe(m(c,void 0,void 0,function(a){f||(f=new A,q(b(f)).subscribe(m(c,function(){return d?h():
+e=!0})));f&&f.next(a)}));e&&(d.unsubscribe(),d=null,e=!1,h())};h()})}function ub(b){return n(function(a,c){var d=!1,e=null;a.subscribe(m(c,function(a){d=!0;e=a}));q(b).subscribe(m(c,function(){if(d){d=!1;var a=e;e=null;c.next(a)}},C))})}function fd(b,a){void 0===a&&(a=I);return ub(ec(b,a))}function gd(b,a){return n(oc(b,a,2<=arguments.length,!0))}function hd(b,a){void 0===a&&(a=function(a,b){return a===b});return n(function(c,d){var e={buffer:[],complete:!1},f={buffer:[],complete:!1},h=function(c,
+b){var e=m(d,function(e){var f=b.buffer,h=b.complete;0===f.length?h?(d.next(!1),d.complete()):c.buffer.push(e):a(e,f.shift())||(d.next(!1),d.complete())},function(){c.complete=!0;var a=b.buffer;b.complete&&(d.next(0===a.length),d.complete());null===e||void 0===e?void 0:e.unsubscribe()});return e};c.subscribe(h(e,f));q(b).subscribe(h(f,e))})}function vb(b){void 0===b&&(b={});var a=b.connector,c=void 0===a?function(){return new A}:a,a=b.resetOnError,d=void 0===a?!0:a,a=b.resetOnComplete,e=void 0===
+a?!0:a;b=b.resetOnRefCountZero;var f=void 0===b?!0:b;return function(a){var b,h,g,p=0,v=!1,m=!1,t=function(){null===h||void 0===h?void 0:h.unsubscribe();h=void 0},u=function(){t();b=g=void 0;v=m=!1},da=function(){var a=b;u();null===a||void 0===a?void 0:a.unsubscribe()};return n(function(a,l){p++;m||v||t();var k=g=null!==g&&void 0!==g?g:c();l.add(function(){p--;0!==p||m||v||(h=wb(da,f))});k.subscribe(l);!b&&0<p&&(b=new ia({next:function(a){return k.next(a)},error:function(a){m=!0;t();h=wb(u,d,a);k.error(a)},
+complete:function(){v=!0;t();h=wb(u,e);k.complete()}}),q(a).subscribe(b))})(a)}}function wb(b,a){for(var c=[],d=2;d<arguments.length;d++)c[d-2]=arguments[d];if(!0===a)b();else if(!1!==a){var e=new ia({next:function(){e.unsubscribe();b()}});return q(a.apply(void 0,x([],w(c)))).subscribe(e)}}function id(b,a,c){var d,e;d=!1;b&&"object"===typeof b?(d=b.bufferSize,e=void 0===d?Infinity:d,d=b.windowTime,a=void 0===d?Infinity:d,d=b.refCount,d=void 0===d?!1:d,c=b.scheduler):e=null!==b&&void 0!==b?b:Infinity;
+return vb({connector:function(){return new ha(e,a,c)},resetOnError:!0,resetOnComplete:!1,resetOnRefCountZero:d})}function jd(b){return n(function(a,c){var d=!1,e,f=!1,h=0;a.subscribe(m(c,function(l){f=!0;if(!b||b(l,h++,a))d&&c.error(new kd("Too many matching values")),d=!0,e=l},function(){d?(c.next(e),c.complete()):c.error(f?new ld("No matching values"):new Z)}))})}function md(b){return K(function(a,c){return b<=c})}function nd(b){return 0>=b?E:n(function(a,c){var d=Array(b),e=0;a.subscribe(m(c,function(a){var f=
+e++;if(f<b)d[f]=a;else{var f=f%b,l=d[f];d[f]=a;c.next(l)}}));return function(){d=null}})}function od(b){return n(function(a,c){var d=!1,e=m(c,function(){null===e||void 0===e?void 0:e.unsubscribe();d=!0},C);q(b).subscribe(e);a.subscribe(m(c,function(a){return d&&c.next(a)}))})}function pd(b){return n(function(a,c){var d=!1,e=0;a.subscribe(m(c,function(a){return(d||(d=!b(a,e++)))&&c.next(a)}))})}function qd(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=O(b);return n(function(a,e){(c?
+ta(b,a,c):ta(b,a)).subscribe(e)})}function ja(b,a){return n(function(c,d){var e=null,f=0,h=!1;c.subscribe(m(d,function(c){null===e||void 0===e?void 0:e.unsubscribe();var l=0,g=f++;q(b(c,g)).subscribe(e=m(d,function(b){return d.next(a?a(c,b,g,l++):b)},function(){e=null;h&&!e&&d.complete()}))},function(){(h=!0,!e)&&d.complete()}))})}function rd(){return ja(E)}function sd(b,a){return t(a)?ja(function(){return b},a):ja(function(){return b})}function td(b,a){return n(function(c,d){var e=a;ja(function(a,
+c){return b(e,a,c)},function(a,c){return e=c,c})(c).subscribe(d);return function(){e=null}})}function ud(b){return n(function(a,c){q(b).subscribe(m(c,function(){return c.complete()},C));!c.closed&&a.subscribe(c)})}function vd(b,a){void 0===a&&(a=!1);return n(function(c,d){var e=0;c.subscribe(m(d,function(c){var f=b(c,e++);(f||a)&&d.next(c);!f&&d.complete()}))})}function wd(b,a,c){var d=t(b)||a||c?{next:b,error:a,complete:c}:b;return d?n(function(a,c){var b;null===(b=d.subscribe)||void 0===b?void 0:
+b.call(d);var e=!0;a.subscribe(m(c,function(a){var b;null===(b=d.next)||void 0===b?void 0:b.call(d,a);c.next(a)},function(){var a;e=!1;null===(a=d.complete)||void 0===a?void 0:a.call(d);c.complete()},function(a){var b;e=!1;null===(b=d.error)||void 0===b?void 0:b.call(d,a);c.error(a)},function(){var a,c;e&&(null===(a=d.unsubscribe)||void 0===a?void 0:a.call(d));null===(c=d.finalize)||void 0===c?void 0:c.call(d)}))}):E}function xb(b,a){return n(function(c,d){var e=null!==a&&void 0!==a?a:{},f=e.leading,
+h=void 0===f?!0:f,e=e.trailing,l=void 0===e?!1:e,g=!1,z=null,p=null,v=!1,n=function(){null===p||void 0===p?void 0:p.unsubscribe();p=null;l&&(u(),v&&d.complete())},t=function(){p=null;v&&d.complete()},u=function(){if(g){g=!1;var a=z;z=null;d.next(a);!v&&(p=q(b(a)).subscribe(m(d,n,t)))}};c.subscribe(m(d,function(a){g=!0;z=a;(!p||p.closed)&&(h?u():p=q(b(a)).subscribe(m(d,n,t)))},function(){v=!0;l&&g&&p&&!p.closed||d.complete()}))})}function xd(b,a,c){void 0===a&&(a=I);var d=Y(b,a);return xb(function(){return d},
+c)}function yd(b){void 0===b&&(b=I);return n(function(a,c){var d=b.now();a.subscribe(m(c,function(a){var e=b.now(),h=e-d;d=e;c.next(new Fe(a,h))}))})}function zd(b,a,c){var d,e;c=null!==c&&void 0!==c?c:ib;db(b)?d=b:"number"===typeof b&&(e=b);if(a)b=function(){return a};else throw new TypeError("No observable provided to switch to");if(null==d&&null==e)throw new TypeError("No timeout provided.");return eb({first:d,each:e,scheduler:c,with:b})}function Ad(b){void 0===b&&(b=ka);return Q(function(a){return{value:a,
+timestamp:b.now()}})}function Bd(b){return n(function(a,c){var d=new A;c.next(d.asObservable());var e=function(a){d.error(a);c.error(a)};a.subscribe(m(c,function(a){return null===d||void 0===d?void 0:d.next(a)},function(){d.complete();c.complete()},e));q(b).subscribe(m(c,function(){d.complete();c.next(d=new A)},C,e));return function(){null===d||void 0===d?void 0:d.unsubscribe();d=null}})}function Cd(b,a){void 0===a&&(a=0);var c=0<a?a:b;return n(function(a,e){var d=[new A],h=0;e.next(d[0].asObservable());
+a.subscribe(m(e,function(a){var f,l;try{for(var g=F(d),v=g.next();!v.done;v=g.next())v.value.next(a)}catch(B){f={error:B}}finally{try{v&&!v.done&&(l=g.return)&&l.call(g)}finally{if(f)throw f.error;}}a=h-b+1;0<=a&&0===a%c&&d.shift().complete();0===++h%c&&(a=new A,d.push(a),e.next(a.asObservable()))},function(){for(;0<d.length;)d.shift().complete();e.complete()},function(a){for(;0<d.length;)d.shift().error(a);e.error(a)},function(){d=null}))})}function Dd(b){for(var a,c,d=[],e=1;e<arguments.length;e++)d[e-
+1]=arguments[e];var f=null!==(a=O(d))&&void 0!==a?a:I,h=null!==(c=d[0])&&void 0!==c?c:null,g=d[1]||Infinity;return n(function(a,c){var d=[],e=!1,l=function(a){var c=a.subs;a.window.complete();c.unsubscribe();M(d,a);e&&k()},k=function(){if(d){var a=new D;c.add(a);var e=new A,h={window:e,subs:a,seen:0};d.push(h);c.next(e.asObservable());G(a,f,function(){return l(h)},b)}};null!==h&&0<=h?G(c,f,k,h,!0):e=!0;k();var n=function(a){d.slice().forEach(function(c){return a(c.window)});a(c);c.unsubscribe()};
+a.subscribe(m(c,function(a){d.slice().forEach(function(c){c.window.next(a);g<=++c.seen&&l(c)})},function(){return n(function(a){return a.complete()})},function(a){return n(function(c){return c.error(a)})}));return function(){d=null}})}function Ed(b,a){return n(function(c,d){var e=[],f=function(a){for(;0<e.length;)e.shift().error(a);d.error(a)};q(b).subscribe(m(d,function(c){var b=new A;e.push(b);var h=new D,g;try{g=q(a(c))}catch(p){f(p);return}d.next(b.asObservable());h.add(g.subscribe(m(d,function(){M(e,
+b);b.complete();h.unsubscribe()},C,f)))},C));c.subscribe(m(d,function(a){var c,b,d=e.slice();try{for(var f=F(d),h=f.next();!h.done;h=f.next())h.value.next(a)}catch(B){c={error:B}}finally{try{h&&!h.done&&(b=f.return)&&b.call(f)}finally{if(c)throw c.error;}}},function(){for(;0<e.length;)e.shift().complete();d.complete()},f,function(){for(;0<e.length;)e.shift().unsubscribe()}))})}function Fd(b){return n(function(a,c){var d,e,f=function(a){d.error(a);c.error(a)},h=function(){null===e||void 0===e?void 0:
+e.unsubscribe();null===d||void 0===d?void 0:d.complete();d=new A;c.next(d.asObservable());var a;try{a=q(b())}catch(k){f(k);return}a.subscribe(e=m(c,h,h,f))};h();a.subscribe(m(c,function(a){return d.next(a)},function(){d.complete();c.complete()},f,function(){null===e||void 0===e?void 0:e.unsubscribe();d=null}))})}function Gd(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var c=oa(b);return n(function(a,e){for(var d=b.length,h=Array(d),g=b.map(function(){return!1}),k=!1,n=function(a){q(b[a]).subscribe(m(e,
+function(c){h[a]=c;k||g[a]||(g[a]=!0,(k=g.every(E))&&(g=null))},C))},p=0;p<d;p++)n(p);a.subscribe(m(e,function(a){k&&(a=x([a],w(h)),e.next(c?c.apply(void 0,x([],w(a))):a))}))})}function Hd(b){return pc(jb,b)}function Id(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return n(function(a,d){jb.apply(void 0,x([a],w(b))).subscribe(d)})}function Jd(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return Id.apply(void 0,x([],w(b)))}function Kd(b,a){for(var c=0,d=a.length;c<d;c++)for(var e=
+a[c],f=Object.getOwnPropertyNames(e.prototype),h=0,g=f.length;h<g;h++){var k=f[h];b.prototype[k]=e.prototype[k]}}function Ld(b){switch(b.responseType){case "json":return"response"in b?b.response:JSON.parse(b.responseText);case "document":return b.responseXML;default:return"response"in b?b.response:b.responseText}}function Ge(b,a){return aa({method:"GET",url:b,headers:a})}function He(b,a,c){return aa({method:"POST",url:b,body:a,headers:c})}function Ie(b,a){return aa({method:"DELETE",url:b,headers:a})}
+function Je(b,a,c){return aa({method:"PUT",url:b,body:a,headers:c})}function Ke(b,a,c){return aa({method:"PATCH",url:b,body:a,headers:c})}function Le(b,a){return Me(aa({method:"GET",url:b,headers:a}))}function Ne(b){return new r(function(a){var c,d,e=T({async:!0,crossDomain:!1,withCredentials:!1,method:"GET",timeout:0,responseType:"json"},b),f=e.queryParams,h=e.body,g=e.headers,k=e.url;if(!k)throw new TypeError("url is required");if(f){var m;if(k.includes("?")){k=k.split("?");if(2<k.length)throw new TypeError("invalid url");
+m=new URLSearchParams(k[1]);(new URLSearchParams(f)).forEach(function(a,c){return m.set(c,a)});k=k[0]+"?"+m}else m=new URLSearchParams(f),k=k+"?"+m}f={};if(g)for(var p in g)g.hasOwnProperty(p)&&(f[p.toLowerCase()]=g[p]);var n=e.crossDomain;n||"x-requested-with"in f||(f["x-requested-with"]="XMLHttpRequest");var t=e.xsrfCookieName,g=e.xsrfHeaderName;(e.withCredentials||!n)&&t&&g&&(n=null!==(d=null===(c=null===document||void 0===document?void 0:document.cookie.match(new RegExp("(^|;\\s*)("+t+")\x3d([^;]*)")))||
+void 0===c?void 0:c.pop())&&void 0!==d?d:"")&&(f[g]=n);c=Oe(h,f);var q=T(T({},e),{url:k,headers:f,body:c}),u;u=b.createXHR?b.createXHR():new XMLHttpRequest;var r=b.progressSubscriber,e=b.includeDownloadProgress,e=void 0===e?!1:e;d=b.includeUploadProgress;d=void 0===d?!1:d;h=function(c,b){u.addEventListener(c,function(){var c,d=b();null===(c=null===r||void 0===r?void 0:r.error)||void 0===c?void 0:c.call(r,d);a.error(d)})};h("timeout",function(){return new Md(u,q)});h("abort",function(){return new wa("aborted",
+u,q)});var w=function(c,b,d){c.addEventListener(b,function(c){a.next(new yb(c,u,q,d+"_"+c.type))})};d&&[zb,Ab,Nd].forEach(function(a){return w(u.upload,a,Pe)});r&&[zb,Ab].forEach(function(a){return u.upload.addEventListener(a,function(a){var c;return null===(c=null===r||void 0===r?void 0:r.next)||void 0===c?void 0:c.call(r,a)})});e&&[zb,Ab].forEach(function(a){return w(u,a,Od)});var x=function(c){a.error(new wa("ajax error"+(c?" "+c:""),u,q))};u.addEventListener("error",function(a){var c;null===(c=
+null===r||void 0===r?void 0:r.error)||void 0===c?void 0:c.call(r,a);x()});u.addEventListener(Nd,function(c){var b,d,e=u.status;if(400>e){null===(b=null===r||void 0===r?void 0:r.complete)||void 0===b?void 0:b.call(r);b=void 0;try{b=new yb(c,u,q,Od+"_"+c.type)}catch(ye){a.error(ye);return}a.next(b);a.complete()}else null===(d=null===r||void 0===r?void 0:r.error)||void 0===d?void 0:d.call(r,c),x(e)});e=q.user;d=q.method;h=q.async;e?u.open(d,k,h,e,q.password):u.open(d,k,h);h&&(u.timeout=q.timeout,u.responseType=
+q.responseType);"withCredentials"in u&&(u.withCredentials=q.withCredentials);for(p in f)f.hasOwnProperty(p)&&u.setRequestHeader(p,f[p]);c?u.send(c):u.send();return function(){u&&4!==u.readyState&&u.abort()}})}function Oe(b,a){var c;if(!b||"string"===typeof b||"undefined"!==typeof FormData&&b instanceof FormData||"undefined"!==typeof URLSearchParams&&b instanceof URLSearchParams||Bb(b,"ArrayBuffer")||Bb(b,"File")||Bb(b,"Blob")||"undefined"!==typeof ReadableStream&&b instanceof ReadableStream)return b;
+if("undefined"!==typeof ArrayBuffer&&ArrayBuffer.isView(b))return b.buffer;if("object"===typeof b)return a["content-type"]=null!==(c=a["content-type"])&&void 0!==c?c:"application/json;charset\x3dutf-8",JSON.stringify(b);throw new TypeError("Unknown body type");}function Bb(b,a){return Qe.call(b)==="[object "+a+"]"}var Ta=function(b,a){Ta=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(a,b){a.__proto__=b}||function(a,b){for(var c in b)Object.prototype.hasOwnProperty.call(b,c)&&(a[c]=
+b[c])};return Ta(b,a)},T=function(){T=Object.assign||function(b){for(var a,c=1,d=arguments.length;c<d;c++){a=arguments[c];for(var e in a)Object.prototype.hasOwnProperty.call(a,e)&&(b[e]=a[e])}return b};return T.apply(this,arguments)},Sa=R(function(b){return function(a){b(this);this.message=a?a.length+" errors occurred during unsubscription:\n"+a.map(function(a,b){return b+1+") "+a.toString()}).join("\n  "):"";this.name="UnsubscriptionError";this.errors=a}}),D=function(){function b(a){this.initialTeardown=
+a;this.closed=!1;this._finalizers=this._parentage=null}b.prototype.unsubscribe=function(){var a,c,b,e,f;if(!this.closed){this.closed=!0;var h=this._parentage;if(h)if(this._parentage=null,Array.isArray(h))try{for(var g=F(h),k=g.next();!k.done;k=g.next())k.value.remove(this)}catch(B){a={error:B}}finally{try{k&&!k.done&&(c=g.return)&&c.call(g)}finally{if(a)throw a.error;}}else h.remove(this);a=this.initialTeardown;if(t(a))try{a()}catch(B){f=B instanceof Sa?B.errors:[B]}if(a=this._finalizers){this._finalizers=
+null;try{for(var m=F(a),p=m.next();!p.done;p=m.next()){var n=p.value;try{a=n,t(a)?a():a.unsubscribe()}catch(B){f=null!==f&&void 0!==f?f:[],B instanceof Sa?f=x(x([],w(f)),w(B.errors)):f.push(B)}}}catch(B){b={error:B}}finally{try{p&&!p.done&&(e=m.return)&&e.call(m)}finally{if(b)throw b.error;}}}if(f)throw new Sa(f);}};b.prototype.add=function(a){var c;if(a&&a!==this)if(this.closed)t(a)?a():a.unsubscribe();else{if(a instanceof b){if(a.closed||a._hasParent(this))return;a._addParent(this)}(this._finalizers=
+null!==(c=this._finalizers)&&void 0!==c?c:[]).push(a)}};b.prototype._hasParent=function(a){var c=this._parentage;return c===a||Array.isArray(c)&&c.includes(a)};b.prototype._addParent=function(a){var c=this._parentage;this._parentage=Array.isArray(c)?(c.push(a),c):c?[c,a]:a};b.prototype._removeParent=function(a){var c=this._parentage;c===a?this._parentage=null:Array.isArray(c)&&M(c,a)};b.prototype.remove=function(a){var c=this._finalizers;c&&M(c,a);a instanceof b&&a._removeParent(this)};b.EMPTY=function(){var a=
+new b;a.closed=!0;return a}();return b}(),Pd=D.EMPTY,S={onUnhandledError:null,onStoppedNotification:null,Promise:void 0,useDeprecatedSynchronousErrorHandling:!1,useDeprecatedNextContext:!1},ca={setTimeout:function(b,a){for(var c=[],d=2;d<arguments.length;d++)c[d-2]=arguments[d];d=ca.delegate;return(null===d||void 0===d?0:d.setTimeout)?d.setTimeout.apply(d,x([b,a],w(c))):setTimeout.apply(void 0,x([b,a],w(c)))},clearTimeout:function(b){var a=ca.delegate;return((null===a||void 0===a?void 0:a.clearTimeout)||
+clearTimeout)(b)},delegate:void 0},xa=J("C",void 0,void 0),U=null,na=function(b){function a(a){var c=b.call(this)||this;c.isStopped=!1;a?(c.destination=a,Ib(a)&&a.add(c)):c.destination=Re;return c}y(a,b);a.create=function(a,b,e){return new ia(a,b,e)};a.prototype.next=function(a){this.isStopped?Wa(J("N",a,void 0),this):this._next(a)};a.prototype.error=function(a){this.isStopped?Wa(J("E",void 0,a),this):(this.isStopped=!0,this._error(a))};a.prototype.complete=function(){this.isStopped?Wa(xa,this):(this.isStopped=
+!0,this._complete())};a.prototype.unsubscribe=function(){this.closed||(this.isStopped=!0,b.prototype.unsubscribe.call(this),this.destination=null)};a.prototype._next=function(a){this.destination.next(a)};a.prototype._error=function(a){try{this.destination.error(a)}finally{this.unsubscribe()}};a.prototype._complete=function(){try{this.destination.complete()}finally{this.unsubscribe()}};return a}(D),Cb=Function.prototype.bind,Se=function(){function b(a){this.partialObserver=a}b.prototype.next=function(a){var c=
+this.partialObserver;if(c.next)try{c.next(a)}catch(d){Ca(d)}};b.prototype.error=function(a){var c=this.partialObserver;if(c.error)try{c.error(a)}catch(d){Ca(d)}else Ca(a)};b.prototype.complete=function(){var a=this.partialObserver;if(a.complete)try{a.complete()}catch(c){Ca(c)}};return b}(),ia=function(b){function a(a,d,e){var c=b.call(this)||this;t(a)||!a?a={next:null!==a&&void 0!==a?a:void 0,error:null!==d&&void 0!==d?d:void 0,complete:null!==e&&void 0!==e?e:void 0}:c&&S.useDeprecatedNextContext&&
+(d=Object.create(a),d.unsubscribe=function(){return c.unsubscribe()},a={next:a.next&&Cb.call(a.next,d),error:a.error&&Cb.call(a.error,d),complete:a.complete&&Cb.call(a.complete,d)});c.destination=new Se(a);return c}y(a,b);return a}(na),Re={closed:!0,next:C,error:function(b){throw b;},complete:C},pa="function"===typeof Symbol&&Symbol.observable||"@@observable",r=function(){function b(a){a&&(this._subscribe=a)}b.prototype.lift=function(a){var c=new b;c.source=this;c.operator=a;return c};b.prototype.subscribe=
+function(a,c,b){var d=this,f=ce(a)?a:new ia(a,c,b);Ba(function(){var a=d.operator,c=d.source;f.add(a?a.call(f,c):c?d._subscribe(f):d._trySubscribe(f))});return f};b.prototype._trySubscribe=function(a){try{return this._subscribe(a)}catch(c){a.error(c)}};b.prototype.forEach=function(a,c){var b=this;c=Lb(c);return new c(function(c,d){var e=new ia({next:function(c){try{a(c)}catch(k){d(k),e.unsubscribe()}},error:d,complete:c});b.subscribe(e)})};b.prototype._subscribe=function(a){var c;return null===(c=
+this.source)||void 0===c?void 0:c.subscribe(a)};b.prototype[pa]=function(){return this};b.prototype.pipe=function(){for(var a=[],c=0;c<arguments.length;c++)a[c]=arguments[c];return Kb(a)(this)};b.prototype.toPromise=function(a){var c=this;a=Lb(a);return new a(function(a,b){var d;c.subscribe(function(a){return d=a},function(a){return b(a)},function(){return a(d)})})};b.create=function(a){return new b(a)};return b}(),Ya=function(b){function a(a,d,e,f,h,g){var c=b.call(this,a)||this;c.onFinalize=h;c.shouldUnsubscribe=
+g;c._next=d?function(c){try{d(c)}catch(p){a.error(p)}}:b.prototype._next;c._error=f?function(c){try{f(c)}catch(p){a.error(p)}finally{this.unsubscribe()}}:b.prototype._error;c._complete=e?function(){try{e()}catch(z){a.error(z)}finally{this.unsubscribe()}}:b.prototype._complete;return c}y(a,b);a.prototype.unsubscribe=function(){var a;if(!this.shouldUnsubscribe||this.shouldUnsubscribe()){var d=this.closed;b.prototype.unsubscribe.call(this);!d&&(null===(a=this.onFinalize)||void 0===a?void 0:a.call(this))}};
+return a}(na),Ra=function(b){function a(a,d){var c=b.call(this)||this;c.source=a;c.subjectFactory=d;c._subject=null;c._refCount=0;c._connection=null;t(null===a||void 0===a?void 0:a.lift)&&(c.lift=a.lift);return c}y(a,b);a.prototype._subscribe=function(a){return this.getSubject().subscribe(a)};a.prototype.getSubject=function(){var a=this._subject;if(!a||a.isStopped)this._subject=this.subjectFactory();return this._subject};a.prototype._teardown=function(){this._refCount=0;var a=this._connection;this._subject=
+this._connection=null;null===a||void 0===a?void 0:a.unsubscribe()};a.prototype.connect=function(){var a=this,b=this._connection;if(!b){var b=this._connection=new D,e=this.getSubject();b.add(this.source.subscribe(m(e,void 0,function(){a._teardown();e.complete()},function(b){a._teardown();e.error(b)},function(){return a._teardown()})));b.closed&&(this._connection=null,b=D.EMPTY)}return b};a.prototype.refCount=function(){return Za()(this)};return a}(r),Da={now:function(){return(Da.delegate||performance).now()},
+delegate:void 0},N={schedule:function(b){var a=requestAnimationFrame,c=cancelAnimationFrame,d=N.delegate;d&&(a=d.requestAnimationFrame,c=d.cancelAnimationFrame);var e=a(function(a){c=void 0;b(a)});return new D(function(){return null===c||void 0===c?void 0:c(e)})},requestAnimationFrame:function(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];a=N.delegate;return((null===a||void 0===a?void 0:a.requestAnimationFrame)||requestAnimationFrame).apply(void 0,x([],w(b)))},cancelAnimationFrame:function(){for(var b=
+[],a=0;a<arguments.length;a++)b[a]=arguments[a];a=N.delegate;return((null===a||void 0===a?void 0:a.cancelAnimationFrame)||cancelAnimationFrame).apply(void 0,x([],w(b)))},delegate:void 0},Te=Mb(),Qd=R(function(b){return function(){b(this);this.name="ObjectUnsubscribedError";this.message="object unsubscribed"}}),A=function(b){function a(){var a=b.call(this)||this;a.closed=!1;a.currentObservers=null;a.observers=[];a.isStopped=!1;a.hasError=!1;a.thrownError=null;return a}y(a,b);a.prototype.lift=function(a){var b=
+new Db(this,this);b.operator=a;return b};a.prototype._throwIfClosed=function(){if(this.closed)throw new Qd;};a.prototype.next=function(a){var b=this;Ba(function(){var c,d;b._throwIfClosed();if(!b.isStopped){b.currentObservers||(b.currentObservers=Array.from(b.observers));try{for(var h=F(b.currentObservers),g=h.next();!g.done;g=h.next())g.value.next(a)}catch(k){c={error:k}}finally{try{g&&!g.done&&(d=h.return)&&d.call(h)}finally{if(c)throw c.error;}}}})};a.prototype.error=function(a){var b=this;Ba(function(){b._throwIfClosed();
+if(!b.isStopped){b.hasError=b.isStopped=!0;b.thrownError=a;for(var c=b.observers;c.length;)c.shift().error(a)}})};a.prototype.complete=function(){var a=this;Ba(function(){a._throwIfClosed();if(!a.isStopped){a.isStopped=!0;for(var b=a.observers;b.length;)b.shift().complete()}})};a.prototype.unsubscribe=function(){this.isStopped=this.closed=!0;this.observers=this.currentObservers=null};Object.defineProperty(a.prototype,"observed",{get:function(){var a;return 0<(null===(a=this.observers)||void 0===a?
+void 0:a.length)},enumerable:!1,configurable:!0});a.prototype._trySubscribe=function(a){this._throwIfClosed();return b.prototype._trySubscribe.call(this,a)};a.prototype._subscribe=function(a){this._throwIfClosed();this._checkFinalizedStatuses(a);return this._innerSubscribe(a)};a.prototype._innerSubscribe=function(a){var b=this,c=this.isStopped,f=this.observers;if(this.hasError||c)return Pd;this.currentObservers=null;f.push(a);return new D(function(){b.currentObservers=null;M(f,a)})};a.prototype._checkFinalizedStatuses=
+function(a){var b=this.thrownError,c=this.isStopped;this.hasError?a.error(b):c&&a.complete()};a.prototype.asObservable=function(){var a=new r;a.source=this;return a};a.create=function(a,b){return new Db(a,b)};return a}(r),Db=function(b){function a(a,d){var c=b.call(this)||this;c.destination=a;c.source=d;return c}y(a,b);a.prototype.next=function(a){var b,c;null===(c=null===(b=this.destination)||void 0===b?void 0:b.next)||void 0===c?void 0:c.call(b,a)};a.prototype.error=function(a){var b,c;null===(c=
+null===(b=this.destination)||void 0===b?void 0:b.error)||void 0===c?void 0:c.call(b,a)};a.prototype.complete=function(){var a,b;null===(b=null===(a=this.destination)||void 0===a?void 0:a.complete)||void 0===b?void 0:b.call(a)};a.prototype._subscribe=function(a){var b,c;return null!==(c=null===(b=this.source)||void 0===b?void 0:b.subscribe(a))&&void 0!==c?c:Pd};return a}(A),Zc=function(b){function a(a){var c=b.call(this)||this;c._value=a;return c}y(a,b);Object.defineProperty(a.prototype,"value",{get:function(){return this.getValue()},
+enumerable:!1,configurable:!0});a.prototype._subscribe=function(a){var c=b.prototype._subscribe.call(this,a);!c.closed&&a.next(this._value);return c};a.prototype.getValue=function(){var a=this.thrownError,b=this._value;if(this.hasError)throw a;this._throwIfClosed();return b};a.prototype.next=function(a){b.prototype.next.call(this,this._value=a)};return a}(A),ka={now:function(){return(ka.delegate||Date).now()},delegate:void 0},ha=function(b){function a(a,d,e){void 0===a&&(a=Infinity);void 0===d&&(d=
+Infinity);void 0===e&&(e=ka);var c=b.call(this)||this;c._bufferSize=a;c._windowTime=d;c._timestampProvider=e;c._buffer=[];c._infiniteTimeWindow=Infinity===d;c._bufferSize=Math.max(1,a);c._windowTime=Math.max(1,d);return c}y(a,b);a.prototype.next=function(a){var c=this._buffer,e=this._infiniteTimeWindow,f=this._timestampProvider,h=this._windowTime;this.isStopped||(c.push(a),!e&&c.push(f.now()+h));this._trimBuffer();b.prototype.next.call(this,a)};a.prototype._subscribe=function(a){this._throwIfClosed();
+this._trimBuffer();for(var b=this._innerSubscribe(a),c=this._infiniteTimeWindow,f=this._buffer.slice(),h=0;h<f.length&&!a.closed;h+=c?1:2)a.next(f[h]);this._checkFinalizedStatuses(a);return b};a.prototype._trimBuffer=function(){var a=this._bufferSize,b=this._timestampProvider,e=this._buffer,f=this._infiniteTimeWindow,h=(f?1:2)*a;Infinity>a&&h<e.length&&e.splice(0,e.length-h);if(!f){a=b.now();b=0;for(f=1;f<e.length&&e[f]<=a;f+=2)b=f;b&&e.splice(0,b+1)}};return a}(A),fb=function(b){function a(){var a=
+null!==b&&b.apply(this,arguments)||this;a._value=null;a._hasValue=!1;a._isComplete=!1;return a}y(a,b);a.prototype._checkFinalizedStatuses=function(a){var b=this._hasValue,c=this._value,f=this.thrownError,h=this.isStopped,g=this._isComplete;if(this.hasError)a.error(f);else if(h||g)b&&a.next(c),a.complete()};a.prototype.next=function(a){this.isStopped||(this._value=a,this._hasValue=!0)};a.prototype.complete=function(){var a=this._hasValue,d=this._value;this._isComplete||(this._isComplete=!0,a&&b.prototype.next.call(this,
+d),b.prototype.complete.call(this))};return a}(A),la={setInterval:function(b,a){for(var c=[],d=2;d<arguments.length;d++)c[d-2]=arguments[d];d=la.delegate;return(null===d||void 0===d?0:d.setInterval)?d.setInterval.apply(d,x([b,a],w(c))):setInterval.apply(void 0,x([b,a],w(c)))},clearInterval:function(b){var a=la.delegate;return((null===a||void 0===a?void 0:a.clearInterval)||clearInterval)(b)},delegate:void 0},ya=function(b){function a(a,d){var c=b.call(this,a,d)||this;c.scheduler=a;c.work=d;c.pending=
+!1;return c}y(a,b);a.prototype.schedule=function(a,b){var c;void 0===b&&(b=0);if(this.closed)return this;this.state=a;a=this.id;var d=this.scheduler;null!=a&&(this.id=this.recycleAsyncId(d,a,b));this.pending=!0;this.delay=b;this.id=null!==(c=this.id)&&void 0!==c?c:this.requestAsyncId(d,this.id,b);return this};a.prototype.requestAsyncId=function(a,b,e){void 0===e&&(e=0);return la.setInterval(a.flush.bind(a,this),e)};a.prototype.recycleAsyncId=function(a,b,e){void 0===e&&(e=0);if(null!=e&&this.delay===
+e&&!1===this.pending)return b;null!=b&&la.clearInterval(b)};a.prototype.execute=function(a,b){if(this.closed)return Error("executing a cancelled action");this.pending=!1;if(a=this._execute(a,b))return a;!1===this.pending&&null!=this.id&&(this.id=this.recycleAsyncId(this.scheduler,this.id,null))};a.prototype._execute=function(a,b){b=!1;var c;try{this.work(a)}catch(f){b=!0,c=f?f:Error("Scheduled action threw falsy error")}if(b)return this.unsubscribe(),c};a.prototype.unsubscribe=function(){if(!this.closed){var a=
+this.id,d=this.scheduler,e=d.actions;this.work=this.state=this.scheduler=null;this.pending=!1;M(e,this);null!=a&&(this.id=this.recycleAsyncId(d,a,null));this.delay=null;b.prototype.unsubscribe.call(this)}};return a}(function(b){function a(a,d){return b.call(this)||this}y(a,b);a.prototype.schedule=function(a,b){return this};return a}(D)),Ue=1,Eb,$a={},Ve=function(b){var a=Ue++;$a[a]=!0;Eb||(Eb=Promise.resolve());Eb.then(function(){return Nb(a)&&b()});return a},We=function(b){Nb(b)},ma={setImmediate:function(){for(var b=
+[],a=0;a<arguments.length;a++)b[a]=arguments[a];a=ma.delegate;return((null===a||void 0===a?void 0:a.setImmediate)||Ve).apply(void 0,x([],w(b)))},clearImmediate:function(b){var a=ma.delegate;return((null===a||void 0===a?void 0:a.clearImmediate)||We)(b)},delegate:void 0},Xe=function(b){function a(a,d){var c=b.call(this,a,d)||this;c.scheduler=a;c.work=d;return c}y(a,b);a.prototype.requestAsyncId=function(a,d,e){void 0===e&&(e=0);if(null!==e&&0<e)return b.prototype.requestAsyncId.call(this,a,d,e);a.actions.push(this);
+return a._scheduled||(a._scheduled=ma.setImmediate(a.flush.bind(a,void 0)))};a.prototype.recycleAsyncId=function(a,d,e){var c;void 0===e&&(e=0);if(null!=e?0<e:0<this.delay)return b.prototype.recycleAsyncId.call(this,a,d,e);e=a.actions;null!=d&&(null===(c=e[e.length-1])||void 0===c?void 0:c.id)!==d&&(ma.clearImmediate(d),a._scheduled===d&&(a._scheduled=void 0))};return a}(ya),Fb=function(){function b(a,c){void 0===c&&(c=b.now);this.schedulerActionCtor=a;this.now=c}b.prototype.schedule=function(a,b,
+d){void 0===b&&(b=0);return(new this.schedulerActionCtor(this,a)).schedule(d,b)};b.now=ka.now;return b}(),za=function(b){function a(a,d){void 0===d&&(d=Fb.now);a=b.call(this,a,d)||this;a.actions=[];a._active=!1;return a}y(a,b);a.prototype.flush=function(a){var b=this.actions;if(this._active)b.push(a);else{var c;this._active=!0;do if(c=a.execute(a.state,a.delay))break;while(a=b.shift());this._active=!1;if(c){for(;a=b.shift();)a.unsubscribe();throw c;}}};return a}(Fb),Rd=new (function(b){function a(){return null!==
+b&&b.apply(this,arguments)||this}y(a,b);a.prototype.flush=function(a){this._active=!0;var b=this._scheduled;this._scheduled=void 0;var c=this.actions,f;a=a||c.shift();do if(f=a.execute(a.state,a.delay))break;while((a=c[0])&&a.id===b&&c.shift());this._active=!1;if(f){for(;(a=c[0])&&a.id===b&&c.shift();)a.unsubscribe();throw f;}};return a}(za))(Xe),I=new za(ya),ib=I,Ye=function(b){function a(a,d){var c=b.call(this,a,d)||this;c.scheduler=a;c.work=d;return c}y(a,b);a.prototype.schedule=function(a,d){void 0===
+d&&(d=0);if(0<d)return b.prototype.schedule.call(this,a,d);this.delay=d;this.state=a;this.scheduler.flush(this);return this};a.prototype.execute=function(a,d){return 0<d||this.closed?b.prototype.execute.call(this,a,d):this._execute(a,d)};a.prototype.requestAsyncId=function(a,d,e){void 0===e&&(e=0);if(null!=e&&0<e||null==e&&0<this.delay)return b.prototype.requestAsyncId.call(this,a,d,e);a.flush(this);return 0};return a}(ya),Sd=new (function(b){function a(){return null!==b&&b.apply(this,arguments)||
+this}y(a,b);return a}(za))(Ye),Ze=function(b){function a(a,d){var c=b.call(this,a,d)||this;c.scheduler=a;c.work=d;return c}y(a,b);a.prototype.requestAsyncId=function(a,d,e){void 0===e&&(e=0);if(null!==e&&0<e)return b.prototype.requestAsyncId.call(this,a,d,e);a.actions.push(this);return a._scheduled||(a._scheduled=N.requestAnimationFrame(function(){return a.flush(void 0)}))};a.prototype.recycleAsyncId=function(a,d,e){var c;void 0===e&&(e=0);if(null!=e?0<e:0<this.delay)return b.prototype.recycleAsyncId.call(this,
+a,d,e);e=a.actions;null!=d&&d===a._scheduled&&(null===(c=e[e.length-1])||void 0===c?void 0:c.id)!==d&&(N.cancelAnimationFrame(d),a._scheduled=void 0)};return a}(ya),Td=new (function(b){function a(){return null!==b&&b.apply(this,arguments)||this}y(a,b);a.prototype.flush=function(a){this._active=!0;var b;a?b=a.id:(b=this._scheduled,this._scheduled=void 0);var c=this.actions,f;a=a||c.shift();do if(f=a.execute(a.state,a.delay))break;while((a=c[0])&&a.id===b&&c.shift());this._active=!1;if(f){for(;(a=c[0])&&
+a.id===b&&c.shift();)a.unsubscribe();throw f;}};return a}(za))(Ze),Ud=function(b){function a(a,d){void 0===a&&(a=Gb);void 0===d&&(d=Infinity);var c=b.call(this,a,function(){return c.frame})||this;c.maxFrames=d;c.frame=0;c.index=-1;return c}y(a,b);a.prototype.flush=function(){for(var a=this.actions,b=this.maxFrames,e,f;(f=a[0])&&f.delay<=b&&!(a.shift(),this.frame=f.delay,e=f.execute(f.state,f.delay)););if(e){for(;f=a.shift();)f.unsubscribe();throw e;}};a.frameTimeFactor=10;return a}(za),Gb=function(b){function a(a,
+d,e){void 0===e&&(e=a.index+=1);var c=b.call(this,a,d)||this;c.scheduler=a;c.work=d;c.index=e;c.active=!0;c.index=a.index=e;return c}y(a,b);a.prototype.schedule=function(c,d){void 0===d&&(d=0);if(Number.isFinite(d)){if(!this.id)return b.prototype.schedule.call(this,c,d);this.active=!1;var e=new a(this.scheduler,this.work);this.add(e);return e.schedule(c,d)}return D.EMPTY};a.prototype.requestAsyncId=function(b,d,e){void 0===e&&(e=0);this.delay=b.frame+e;b=b.actions;b.push(this);b.sort(a.sortActions);
+return 1};a.prototype.recycleAsyncId=function(a,b,e){};a.prototype._execute=function(a,d){if(!0===this.active)return b.prototype._execute.call(this,a,d)};a.sortActions=function(a,b){return a.delay===b.delay?a.index===b.index?0:a.index>b.index?1:-1:a.delay>b.delay?1:-1};return a}(ya),L=new r(function(b){return b.complete()}),bb=function(b){return b&&"number"===typeof b.length&&"function"!==typeof b},ab;ab="function"===typeof Symbol&&Symbol.iterator?Symbol.iterator:"@@iterator";(function(b){b.NEXT=
+"N";b.ERROR="E";b.COMPLETE="C"})(g.NotificationKind||(g.NotificationKind={}));var Pa=function(){function b(a,b,d){this.kind=a;this.value=b;this.error=d;this.hasValue="N"===a}b.prototype.observe=function(a){return Fa(this,a)};b.prototype.do=function(a,b,d){var c=this.kind,f=this.value,h=this.error;return"N"===c?null===a||void 0===a?void 0:a(f):"E"===c?null===b||void 0===b?void 0:b(h):null===d||void 0===d?void 0:d()};b.prototype.accept=function(a,b,d){return t(null===a||void 0===a?void 0:a.next)?this.observe(a):
+this.do(a,b,d)};b.prototype.toObservable=function(){var a=this.kind,b=this.value,d=this.error,b="N"===a?cb(b):"E"===a?Wb(function(){return d}):"C"===a?L:0;if(!b)throw new TypeError("Unexpected notification kind "+a);return b};b.createNext=function(a){return new b("N",a)};b.createError=function(a){return new b("E",void 0,a)};b.createComplete=function(){return b.completeNotification};b.completeNotification=new b("C");return b}(),Z=R(function(b){return function(){b(this);this.name="EmptyError";this.message=
+"no elements in sequence"}}),rb=R(function(b){return function(){b(this);this.name="ArgumentOutOfRangeError";this.message="argument out of range"}}),ld=R(function(b){return function(a){b(this);this.name="NotFoundError";this.message=a}}),kd=R(function(b){return function(a){b(this);this.name="SequenceError";this.message=a}}),Xb=R(function(b){return function(a){void 0===a&&(a=null);b(this);this.message="Timeout has occurred";this.name="TimeoutError";this.info=a}}),le=Array.isArray,me=Array.isArray,ne=
+Object.getPrototypeOf,oe=Object.prototype,pe=Object.keys,$e={connector:function(){return new A},resetOnDisconnect:!0},te=["addListener","removeListener"],re=["addEventListener","removeEventListener"],ve=["on","off"],Vd=new r(C),we=Array.isArray,Ae=function(b,a){return b.push(a),b},Ce={connector:function(){return new A}},Fe=function(){return function(b,a){this.value=b;this.interval=a}}(),af=Object.freeze({audit:kb,auditTime:ic,buffer:jc,bufferCount:kc,bufferTime:lc,bufferToggle:mc,bufferWhen:nc,catchError:lb,
+combineAll:Ja,combineLatestAll:Ja,combineLatest:nb,combineLatestWith:qc,concat:sc,concatAll:Ha,concatMap:Ka,concatMapTo:rc,concatWith:tc,connect:La,count:uc,debounce:vc,debounceTime:wc,defaultIfEmpty:ua,delay:xc,delayWhen:Ma,dematerialize:yc,distinct:zc,distinctUntilChanged:qb,distinctUntilKeyChanged:Ac,elementAt:Bc,endWith:Cc,every:Dc,exhaust:Oa,exhaustAll:Oa,exhaustMap:Na,expand:Ec,filter:K,finalize:Fc,find:Gc,findIndex:Ic,first:Jc,groupBy:Kc,ignoreElements:ob,isEmpty:Lc,last:Mc,map:Q,mapTo:pb,
+materialize:Nc,max:Oc,merge:Rc,mergeAll:sa,flatMap:H,mergeMap:H,mergeMapTo:Pc,mergeScan:Qc,mergeWith:Sc,min:Tc,multicast:Qa,observeOn:qa,onErrorResumeNext:Uc,pairwise:Vc,partition:function(b,a){return function(c){return[K(b,a)(c),K(gc(b,a))(c)]}},pluck:Wc,publish:Xc,publishBehavior:Yc,publishLast:$c,publishReplay:ad,race:function(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];return tb.apply(void 0,x([],w(ea(b))))},raceWith:tb,reduce:fa,repeat:bd,repeatWhen:cd,retry:dd,retryWhen:ed,refCount:Za,
+sample:ub,sampleTime:fd,scan:gd,sequenceEqual:hd,share:vb,shareReplay:id,single:jd,skip:md,skipLast:nd,skipUntil:od,skipWhile:pd,startWith:qd,subscribeOn:ra,switchAll:rd,switchMap:ja,switchMapTo:sd,switchScan:td,take:ga,takeLast:sb,takeUntil:ud,takeWhile:vd,tap:wd,throttle:xb,throttleTime:xd,throwIfEmpty:va,timeInterval:yd,timeout:eb,timeoutWith:zd,timestamp:Ad,toArray:mb,window:Bd,windowCount:Cd,windowTime:Dd,windowToggle:Ed,windowWhen:Fd,withLatestFrom:Gd,zip:Id,zipAll:Hd,zipWith:Jd}),Aa=function(){return function(b,
+a){void 0===a&&(a=Infinity);this.subscribedFrame=b;this.unsubscribedFrame=a}}(),Wd=function(){function b(){this.subscriptions=[]}b.prototype.logSubscribedFrame=function(){this.subscriptions.push(new Aa(this.scheduler.now()));return this.subscriptions.length-1};b.prototype.logUnsubscribedFrame=function(a){var b=this.subscriptions;b[a]=new Aa(b[a].subscribedFrame,this.scheduler.now())};return b}(),Hb=function(b){function a(a,d){var c=b.call(this,function(a){var b=this,c=b.logSubscribedFrame(),d=new D;
+d.add(new D(function(){b.logUnsubscribedFrame(c)}));b.scheduleMessages(a);return d})||this;c.messages=a;c.subscriptions=[];c.scheduler=d;return c}y(a,b);a.prototype.scheduleMessages=function(a){for(var b=this.messages.length,c=0;c<b;c++){var f=this.messages[c];a.add(this.scheduler.schedule(function(a){Fa(a.message.notification,a.subscriber)},f.frame,{message:f,subscriber:a}))}};return a}(r);Kd(Hb,[Wd]);var Xd=function(b){function a(a,d){var c=b.call(this)||this;c.messages=a;c.subscriptions=[];c.scheduler=
+d;return c}y(a,b);a.prototype._subscribe=function(a){var c=this,e=c.logSubscribedFrame(),f=new D;f.add(new D(function(){c.logUnsubscribedFrame(e)}));f.add(b.prototype._subscribe.call(this,a));return f};a.prototype.setup=function(){for(var a=this,b=a.messages.length,e=function(b){(function(){var c=a.messages[b],d=c.notification;a.scheduler.schedule(function(){Fa(d,a)},c.frame)})()},f=0;f<b;f++)e(f)};return a}(A);Kd(Xd,[Wd]);var bf=function(b){function a(a){var c=b.call(this,Gb,750)||this;c.assertDeepEqual=
+a;c.hotObservables=[];c.coldObservables=[];c.flushTests=[];c.runMode=!1;return c}y(a,b);a.prototype.createTime=function(b){b=this.runMode?b.trim().indexOf("|"):b.indexOf("|");if(-1===b)throw Error('marble diagram for time should have a completion marker "|"');return b*a.frameTimeFactor};a.prototype.createColdObservable=function(b,d,e){if(-1!==b.indexOf("^"))throw Error('cold observable cannot have subscription offset "^"');if(-1!==b.indexOf("!"))throw Error('cold observable cannot have unsubscription marker "!"');
+b=a.parseMarbles(b,d,e,void 0,this.runMode);b=new Hb(b,this);this.coldObservables.push(b);return b};a.prototype.createHotObservable=function(b,d,e){if(-1!==b.indexOf("!"))throw Error('hot observable cannot have unsubscription marker "!"');b=a.parseMarbles(b,d,e,void 0,this.runMode);b=new Xd(b,this);this.hotObservables.push(b);return b};a.prototype.materializeInnerObservable=function(a,b){var c=this,d=[];a.subscribe({next:function(a){d.push({frame:c.frame-b,notification:J("N",a,void 0)})},error:function(a){d.push({frame:c.frame-
+b,notification:J("E",void 0,a)})},complete:function(){d.push({frame:c.frame-b,notification:xa})}});return d};a.prototype.expectObservable=function(b,d){var c=this;void 0===d&&(d=null);var f=[],g={actual:f,ready:!1};d=a.parseMarblesAsSubscriptions(d,this.runMode);var l=Infinity===d.subscribedFrame?0:d.subscribedFrame;d=d.unsubscribedFrame;var k;this.schedule(function(){k=b.subscribe({next:function(a){a=a instanceof r?c.materializeInnerObservable(a,c.frame):a;f.push({frame:c.frame,notification:J("N",
+a,void 0)})},error:function(a){f.push({frame:c.frame,notification:J("E",void 0,a)})},complete:function(){f.push({frame:c.frame,notification:xa})}})},l);Infinity!==d&&this.schedule(function(){return k.unsubscribe()},d);this.flushTests.push(g);var m=this.runMode;return{toBe:function(b,c,d){g.ready=!0;g.expected=a.parseMarbles(b,c,d,!0,m)},toEqual:function(a){g.ready=!0;g.expected=[];c.schedule(function(){k=a.subscribe({next:function(a){a=a instanceof r?c.materializeInnerObservable(a,c.frame):a;g.expected.push({frame:c.frame,
+notification:J("N",a,void 0)})},error:function(a){g.expected.push({frame:c.frame,notification:J("E",void 0,a)})},complete:function(){g.expected.push({frame:c.frame,notification:xa})}})},l)}}};a.prototype.expectSubscriptions=function(b){var c={actual:b,ready:!1};this.flushTests.push(c);var e=this.runMode;return{toBe:function(b){b="string"===typeof b?[b]:b;c.ready=!0;c.expected=b.map(function(b){return a.parseMarblesAsSubscriptions(b,e)}).filter(function(a){return Infinity!==a.subscribedFrame})}}};
+a.prototype.flush=function(){for(var a=this,d=this.hotObservables;0<d.length;)d.shift().setup();b.prototype.flush.call(this);this.flushTests=this.flushTests.filter(function(b){return b.ready?(a.assertDeepEqual(b.actual,b.expected),!1):!0})};a.parseMarblesAsSubscriptions=function(a,b){var c=this;void 0===b&&(b=!1);if("string"!==typeof a)return new Aa(Infinity);var d=x([],w(a));a=d.length;for(var g=-1,l=Infinity,k=Infinity,m=0,p=function(a){var e=m,f=function(a){e+=a*c.frameTimeFactor},h=d[a];switch(h){case " ":b||
+f(1);break;case "-":f(1);break;case "(":g=m;f(1);break;case ")":g=-1;f(1);break;case "^":if(Infinity!==l)throw Error("found a second subscription point '^' in a subscription marble diagram. There can only be one.");l=-1<g?g:m;f(1);break;case "!":if(Infinity!==k)throw Error("found a second unsubscription point '!' in a subscription marble diagram. There can only be one.");k=-1<g?g:m;break;default:if(b&&h.match(/^[0-9]$/)&&(0===a||" "===d[a-1])){var p=d.slice(a).join("").match(/^([0-9]+(?:\.[0-9]+)?)(ms|s|m) /);
+if(p){a+=p[0].length-1;var h=parseFloat(p[1]),q=void 0;switch(p[2]){case "ms":q=h;break;case "s":q=1E3*h;break;case "m":q=6E4*h}f(q/n.frameTimeFactor);break}}throw Error("there can only be '^' and '!' markers in a subscription marble diagram. Found instead '"+h+"'.");}m=e;r=a},n=this,r,q=0;q<a;q++)p(q),q=r;return 0>k?new Aa(l):new Aa(l,k)};a.parseMarbles=function(a,b,e,f,g){var c=this;void 0===f&&(f=!1);void 0===g&&(g=!1);if(-1!==a.indexOf("!"))throw Error('conventional marble diagrams cannot have the unsubscription marker "!"');
+var d=x([],w(a)),h=d.length,p=[];a=g?a.replace(/^[ ]+/,"").indexOf("^"):a.indexOf("^");var m=-1===a?0:a*-this.frameTimeFactor,n="object"!==typeof b?function(a){return a}:function(a){return f&&b[a]instanceof Hb?b[a].messages:b[a]},q=-1;a=function(a){var b=m,f=function(a){b+=a*c.frameTimeFactor},h=void 0,k=d[a];switch(k){case " ":g||f(1);break;case "-":f(1);break;case "(":q=m;f(1);break;case ")":q=-1;f(1);break;case "|":h=xa;f(1);break;case "^":f(1);break;case "#":h=J("E",void 0,e||"error");f(1);break;
+default:if(g&&k.match(/^[0-9]$/)&&(0===a||" "===d[a-1])){var l=d.slice(a).join("").match(/^([0-9]+(?:\.[0-9]+)?)(ms|s|m) /);if(l){a+=l[0].length-1;var k=parseFloat(l[1]),v=void 0;switch(l[2]){case "ms":v=k;break;case "s":v=1E3*k;break;case "m":v=6E4*k}f(v/r.frameTimeFactor);break}}h=J("N",n(k),void 0);f(1)}h&&p.push({frame:-1<q?q:m,notification:h});m=b;t=a};for(var r=this,t,y=0;y<h;y++)a(y),y=t;return p};a.prototype.createAnimator=function(){var b=this;if(!this.runMode)throw Error("animate() must only be used in run mode");
+var d=0,e;return{animate:function(c){var d,f;if(e)throw Error("animate() must not be called more than once within run()");if(/[|#]/.test(c))throw Error("animate() must not complete or error");e=new Map;c=a.parseMarbles(c,void 0,void 0,void 0,!0);try{for(var g=F(c),m=g.next();!m.done;m=g.next())b.schedule(function(){var a,c,d=b.now(),f=Array.from(e.values());e.clear();try{for(var g=(a=void 0,F(f)),h=g.next();!h.done;h=g.next()){var k=h.value;k(d)}}catch(X){a={error:X}}finally{try{h&&!h.done&&(c=g.return)&&
+c.call(g)}finally{if(a)throw a.error;}}},m.value.frame)}catch(p){d={error:p}}finally{try{m&&!m.done&&(f=g.return)&&f.call(g)}finally{if(d)throw d.error;}}},delegate:{requestAnimationFrame:function(a){if(!e)throw Error("animate() was not called within run()");var b=++d;e.set(b,a);return b},cancelAnimationFrame:function(a){if(!e)throw Error("animate() was not called within run()");e.delete(a)}}}};a.prototype.createDelegates=function(){var a=this,b=0,e=new Map,f=function(){var b=a.now(),c=Array.from(e.values()).filter(function(a){return a.due<=
+b}),d=c.filter(function(a){return"immediate"===a.type});if(0<d.length)d=d[0],c=d.handle,d=d.handler,e.delete(c),d();else if(d=c.filter(function(a){return"interval"===a.type}),0<d.length){var c=d[0],g=c.duration,d=c.handler;c.due=b+g;c.subscription=a.schedule(f,g);d()}else if(c=c.filter(function(a){return"timeout"===a.type}),0<c.length)d=c[0],c=d.handle,d=d.handler,e.delete(c),d();else throw Error("Expected a due immediate or interval");};return{immediate:{setImmediate:function(c){var d=++b;e.set(d,
+{due:a.now(),duration:0,handle:d,handler:c,subscription:a.schedule(f,0),type:"immediate"});return d},clearImmediate:function(a){var b=e.get(a);b&&(b.subscription.unsubscribe(),e.delete(a))}},interval:{setInterval:function(c,d){void 0===d&&(d=0);var g=++b;e.set(g,{due:a.now()+d,duration:d,handle:g,handler:c,subscription:a.schedule(f,d),type:"interval"});return g},clearInterval:function(a){var b=e.get(a);b&&(b.subscription.unsubscribe(),e.delete(a))}},timeout:{setTimeout:function(c,d){void 0===d&&(d=
+0);var g=++b;e.set(g,{due:a.now()+d,duration:d,handle:g,handler:c,subscription:a.schedule(f,d),type:"timeout"});return g},clearTimeout:function(a){var b=e.get(a);b&&(b.subscription.unsubscribe(),e.delete(a))}}}};a.prototype.run=function(b){var c=a.frameTimeFactor,e=this.maxFrames;a.frameTimeFactor=1;this.maxFrames=Infinity;this.runMode=!0;var f=this.createAnimator(),g=this.createDelegates();N.delegate=f.delegate;ka.delegate=this;ma.delegate=g.immediate;la.delegate=g.interval;ca.delegate=g.timeout;
+Da.delegate=this;f={cold:this.createColdObservable.bind(this),hot:this.createHotObservable.bind(this),flush:this.flush.bind(this),time:this.createTime.bind(this),expectObservable:this.expectObservable.bind(this),expectSubscriptions:this.expectSubscriptions.bind(this),animate:f.animate};try{var l=b(f);this.flush();return l}finally{a.frameTimeFactor=c,this.maxFrames=e,this.runMode=!1,N.delegate=void 0,ka.delegate=void 0,ma.delegate=void 0,la.delegate=void 0,ca.delegate=void 0,Da.delegate=void 0}};a.frameTimeFactor=
+10;return a}(Ud),cf=Object.freeze({TestScheduler:bf}),yb=function(){return function(b,a,c,d){void 0===d&&(d="download_load");this.originalEvent=b;this.xhr=a;this.request=c;this.type=d;c=a.status;d=a.responseType;this.status=null!==c&&void 0!==c?c:0;this.responseType=null!==d&&void 0!==d?d:"";this.responseHeaders=(c=a.getAllResponseHeaders())?c.split("\n").reduce(function(a,b){var c=b.indexOf(": ");a[b.slice(0,c)]=b.slice(c+2);return a},{}):{};this.response=Ld(a);a=b.total;this.loaded=b.loaded;this.total=
+a}}(),wa=R(function(b){return function(a,b,d){this.message=a;this.name="AjaxError";this.xhr=b;this.request=d;this.status=b.status;this.responseType=b.responseType;var c;try{c=Ld(b)}catch(f){c=b.responseText}this.response=c}}),Md=function(){function b(a,b){wa.call(this,"ajax timeout",a,b);this.name="AjaxTimeoutError";return this}b.prototype=Object.create(wa.prototype);return b}(),Me=Q(function(b){return b.response}),aa=function(){var b=function(a){return Ne("string"===typeof a?{url:a}:a)};b.get=Ge;
+b.post=He;b.delete=Ie;b.put=Je;b.patch=Ke;b.getJSON=Le;return b}(),Pe="upload",Od="download",zb="loadstart",Ab="progress",Nd="load",Qe=Object.prototype.toString,df=Object.freeze({ajax:aa,AjaxError:wa,AjaxTimeoutError:Md,AjaxResponse:yb}),ef={url:"",deserializer:function(b){return JSON.parse(b.data)},serializer:function(b){return JSON.stringify(b)}},Yd=function(b){function a(a,d){var c=b.call(this)||this;c._socket=null;if(a instanceof r)c.destination=d,c.source=a;else{d=c._config=T({},ef);c._output=
+new A;if("string"===typeof a)d.url=a;else for(var f in a)a.hasOwnProperty(f)&&(d[f]=a[f]);if(!d.WebSocketCtor&&WebSocket)d.WebSocketCtor=WebSocket;else if(!d.WebSocketCtor)throw Error("no WebSocket constructor can be found");c.destination=new ha}return c}y(a,b);a.prototype.lift=function(b){var c=new a(this._config,this.destination);c.operator=b;c.source=this;return c};a.prototype._resetState=function(){this._socket=null;this.source||(this.destination=new ha);this._output=new A};a.prototype.multiplex=
+function(a,b,e){var c=this;return new r(function(d){try{c.next(a())}catch(k){d.error(k)}var f=c.subscribe({next:function(a){try{e(a)&&d.next(a)}catch(z){d.error(z)}},error:function(a){return d.error(a)},complete:function(){return d.complete()}});return function(){try{c.next(b())}catch(k){d.error(k)}f.unsubscribe()}})};a.prototype._connectSocket=function(){var a=this,b=this._config,e=b.WebSocketCtor,f=b.protocol,g=b.url,b=b.binaryType,l=this._output,k=null;try{this._socket=k=f?new e(g,f):new e(g),
+b&&(this._socket.binaryType=b)}catch(p){l.error(p);return}var m=new D(function(){a._socket=null;k&&1===k.readyState&&k.close()});k.onopen=function(b){if(a._socket){var c=a._config.openObserver;c&&c.next(b);b=a.destination;a.destination=na.create(function(b){if(1===k.readyState)try{var c=a._config.serializer;k.send(c(b))}catch(u){a.destination.error(u)}},function(b){var c=a._config.closingObserver;c&&c.next(void 0);b&&b.code?k.close(b.code,b.reason):l.error(new TypeError("WebSocketSubject.error must be called with an object with an error code, and an optional reason: { code: number, reason: string }"));
+a._resetState()},function(){var b=a._config.closingObserver;b&&b.next(void 0);k.close();a._resetState()});b&&b instanceof ha&&m.add(b.subscribe(a.destination))}else k.close(),a._resetState()};k.onerror=function(b){a._resetState();l.error(b)};k.onclose=function(b){k===a._socket&&a._resetState();var c=a._config.closeObserver;c&&c.next(b);b.wasClean?l.complete():l.error(b)};k.onmessage=function(b){try{var c=a._config.deserializer;l.next(c(b))}catch(B){l.error(B)}}};a.prototype._subscribe=function(a){var b=
+this,c=this.source;if(c)return c.subscribe(a);this._socket||this._connectSocket();this._output.subscribe(a);a.add(function(){var a=b._socket;0===b._output.observers.length&&(!a||1!==a.readyState&&0!==a.readyState||a.close(),b._resetState())});return a};a.prototype.unsubscribe=function(){var a=this._socket;!a||1!==a.readyState&&0!==a.readyState||a.close();this._resetState();b.prototype.unsubscribe.call(this)};return a}(Db),ff=Object.freeze({webSocket:function(b){return new Yd(b)},WebSocketSubject:Yd}),
+gf=Object.freeze({fromFetch:function(b,a){void 0===a&&(a={});var c=a.selector,d=Zd(a,["selector"]);return new r(function(a){var e=new AbortController,g=e.signal,l=!0,k=d.signal;if(k)if(k.aborted)e.abort();else{var n=function(){g.aborted||e.abort()};k.addEventListener("abort",n);a.add(function(){return k.removeEventListener("abort",n)})}var p=T(T({},d),{signal:g}),r=function(b){l=!1;a.error(b)};fetch(b,p).then(function(b){c?q(c(b)).subscribe(m(a,void 0,function(){l=!1;a.complete()},r)):(l=!1,a.next(b),
+a.complete())}).catch(r);return function(){l&&e.abort()}})}});g.operators=af;g.testing=cf;g.ajax=df;g.webSocket=ff;g.fetch=gf;g.Observable=r;g.ConnectableObservable=Ra;g.observable=pa;g.animationFrames=function(b){return b?Mb(b):Te};g.Subject=A;g.BehaviorSubject=Zc;g.ReplaySubject=ha;g.AsyncSubject=fb;g.asap=Rd;g.asapScheduler=Rd;g.async=ib;g.asyncScheduler=I;g.queue=Sd;g.queueScheduler=Sd;g.animationFrame=Td;g.animationFrameScheduler=Td;g.VirtualTimeScheduler=Ud;g.VirtualAction=Gb;g.Scheduler=Fb;
+g.Subscription=D;g.Subscriber=na;g.Notification=Pa;g.pipe=Xa;g.noop=C;g.identity=E;g.isObservable=function(b){return!!b&&(b instanceof r||t(b.lift)&&t(b.subscribe))};g.lastValueFrom=function(b,a){var c="object"===typeof a;return new Promise(function(d,e){var f=!1,g;b.subscribe({next:function(a){g=a;f=!0},error:e,complete:function(){f?d(g):c?d(a.defaultValue):e(new Z)}})})};g.firstValueFrom=function(b,a){var c="object"===typeof a;return new Promise(function(d,e){var f=new ia({next:function(a){d(a);
+f.unsubscribe()},error:e,complete:function(){c?d(a.defaultValue):e(new Z)}});b.subscribe(f)})};g.ArgumentOutOfRangeError=rb;g.EmptyError=Z;g.NotFoundError=ld;g.ObjectUnsubscribedError=Qd;g.SequenceError=kd;g.TimeoutError=Xb;g.UnsubscriptionError=Sa;g.bindCallback=function(b,a,c){return Ga(!1,b,a,c)};g.bindNodeCallback=function(b,a,c){return Ga(!0,b,a,c)};g.combineLatest=$b;g.concat=ta;g.connectable=function(b,a){void 0===a&&(a=$e);var c=null,d=a.connector;a=a.resetOnDisconnect;var e=void 0===a?!0:
+a,f=d();a=new r(function(a){return f.subscribe(a)});a.connect=function(){if(!c||c.closed)c=Ia(function(){return b}).subscribe(f),e&&c.add(function(){return f=d()});return c};return a};g.defer=Ia;g.empty=function(b){return b?de(b):L};g.forkJoin=function(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var a=oa(b),b=Yb(b),c=b.args,d=b.keys,b=new r(function(a){var b=c.length;if(b)for(var e=Array(b),g=b,k=b,n=function(b){var f=!1;q(c[b]).subscribe(m(a,function(a){f||(f=!0,k--);e[b]=a},function(){return g--},
+void 0,function(){g&&f||(k||a.next(d?Zb(d,e):e),a.complete())}))},p=0;p<b;p++)n(p);else a.complete()});return a?b.pipe(W(a)):b};g.from=P;g.fromEvent=hb;g.fromEventPattern=dc;g.generate=function(b,a,c,d,e){function f(){var b;return Ua(this,function(d){switch(d.label){case 0:b=k,d.label=1;case 1:return a&&!a(b)?[3,4]:[4,l(b)];case 2:d.sent(),d.label=3;case 3:return b=c(b),[3,1];case 4:return[2]}})}var g,l,k;1===arguments.length?(k=b.initialState,a=b.condition,c=b.iterate,g=b.resultSelector,l=void 0===
+g?E:g,e=b.scheduler):(k=b,!d||Ea(d)?(l=E,e=d):l=d);return Ia(e?function(){return Tb(f(),e)}:f)};g.iif=function(b,a,c){return Ia(function(){return b()?a:c})};g.interval=ec;g.merge=function(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];var a=O(b),c="number"===typeof b[b.length-1]?b.pop():Infinity;return b.length?1===b.length?q(b[0]):sa(c)(P(b,a)):L};g.never=function(){return Vd};g.of=cb;g.onErrorResumeNext=fc;g.pairs=function(b,a){return P(Object.entries(b),a)};g.partition=function(b,
+a,c){return[K(a,c)(q(b)),K(gc(a,c))(q(b))]};g.race=function(){for(var b=[],a=0;a<arguments.length;a++)b[a]=arguments[a];b=ea(b);return 1===b.length?q(b[0]):new r(hc(b))};g.range=function(b,a,c){null==a&&(a=b,b=0);if(0>=a)return L;var d=a+b;return new r(c?function(a){var e=b;return c.schedule(function(){e<d?(a.next(e++),this.schedule()):a.complete()})}:function(a){for(var c=b;c<d&&!a.closed;)a.next(c++);a.complete()})};g.throwError=Wb;g.timer=Y;g.using=function(b,a){return new r(function(c){var d=
+b(),e=a(d);(e?q(e):L).subscribe(c);return function(){d&&d.unsubscribe()}})};g.zip=jb;g.scheduled=Vb;g.EMPTY=L;g.NEVER=Vd;g.config=S;g.audit=kb;g.auditTime=ic;g.buffer=jc;g.bufferCount=kc;g.bufferTime=lc;g.bufferToggle=mc;g.bufferWhen=nc;g.catchError=lb;g.combineAll=Ja;g.combineLatestAll=Ja;g.combineLatestWith=qc;g.concatAll=Ha;g.concatMap=Ka;g.concatMapTo=rc;g.concatWith=tc;g.connect=La;g.count=uc;g.debounce=vc;g.debounceTime=wc;g.defaultIfEmpty=ua;g.delay=xc;g.delayWhen=Ma;g.dematerialize=yc;g.distinct=
+zc;g.distinctUntilChanged=qb;g.distinctUntilKeyChanged=Ac;g.elementAt=Bc;g.endWith=Cc;g.every=Dc;g.exhaust=Oa;g.exhaustAll=Oa;g.exhaustMap=Na;g.expand=Ec;g.filter=K;g.finalize=Fc;g.find=Gc;g.findIndex=Ic;g.first=Jc;g.groupBy=Kc;g.ignoreElements=ob;g.isEmpty=Lc;g.last=Mc;g.map=Q;g.mapTo=pb;g.materialize=Nc;g.max=Oc;g.mergeAll=sa;g.flatMap=H;g.mergeMap=H;g.mergeMapTo=Pc;g.mergeScan=Qc;g.mergeWith=Sc;g.min=Tc;g.multicast=Qa;g.observeOn=qa;g.onErrorResumeNextWith=Uc;g.pairwise=Vc;g.pluck=Wc;g.publish=
+Xc;g.publishBehavior=Yc;g.publishLast=$c;g.publishReplay=ad;g.raceWith=tb;g.reduce=fa;g.repeat=bd;g.repeatWhen=cd;g.retry=dd;g.retryWhen=ed;g.refCount=Za;g.sample=ub;g.sampleTime=fd;g.scan=gd;g.sequenceEqual=hd;g.share=vb;g.shareReplay=id;g.single=jd;g.skip=md;g.skipLast=nd;g.skipUntil=od;g.skipWhile=pd;g.startWith=qd;g.subscribeOn=ra;g.switchAll=rd;g.switchMap=ja;g.switchMapTo=sd;g.switchScan=td;g.take=ga;g.takeLast=sb;g.takeUntil=ud;g.takeWhile=vd;g.tap=wd;g.throttle=xb;g.throttleTime=xd;g.throwIfEmpty=
+va;g.timeInterval=yd;g.timeout=eb;g.timeoutWith=zd;g.timestamp=Ad;g.toArray=mb;g.window=Bd;g.windowCount=Cd;g.windowTime=Dd;g.windowToggle=Ed;g.windowWhen=Fd;g.withLatestFrom=Gd;g.zipAll=Hd;g.zipWith=Jd;Object.defineProperty(g,"__esModule",{value:!0})});
+
+
+</script>
+<script>(() => { 'use strict'
+function createToolbox(rx) {
+  const ops = {}
+  const add = (group, id, title, why, arg, build, expression, extra = []) => {
+    ops[id] = {group, id, title, why, arg, build, expression, extra}
+  }
+  const count = {name:'count', label:'Count', min:1, max:12, value:3}
+  const ms = {name:'durationMs', label:'Duration (ms)', min:1, max:2000, value:250}
+  const choice = (label, list) => ({label, list, value:Object.keys(list)[0]})
+  const predicates = {
+    even:['Even', n=>n%2===0, 'n => n % 2 === 0'],
+    odd:['Odd', n=>n%2!==0, 'n => n % 2 !== 0'],
+    positive:['Positive', n=>n>0, 'n => n > 0'],
+    small:['Below 5', n=>n<5, 'n => n < 5'],
+    large:['At least 5', n=>n>=5, 'n => n >= 5']
+  }
+  const transforms = {
+    double:['Double', n=>n*2,'n => n * 2'], increment:['Add one',n=>n+1,'n => n + 1'],
+    absolute:['Absolute',Math.abs,'n => Math.abs(n)'],negate:['Negate',n=>-n,'n => -n']
+  }
+  const reducers = {
+    sum:['Sum',(a,b)=>a+b,'(a, n) => a + n, 0'],
+    count:['Count',a=>a+1,'a => a + 1, 0']
+  }
+  add('Select values','filter','Keep matching values','Test every value. A rejected value leaves the source connected.',choice('Test',predicates),p=>rx.filter(predicates[p][1]),p=>predicates[p][2])
+  for(const [id,title,why,k] of [
+    ['take','Take the first N','Close upstream as soon as the requested number of values has arrived. An earlier source completion still passes through.',3],
+    ['skip','Skip the first N','Discard the first N arrivals and pass all later values until the source ends.',2],
+    ['takeLast','Keep the last N','Remember at most N values. Release the batch as separate values only when the source completes.',2],
+    ['skipLast','Leave off the last N','Hold N values in reserve. Each new arrival releases the oldest. Discard the reserve on completion.',2]
+  ]) add('Select values',id,title,why,{...count,value:k},p=>rx[id](p))
+  for(const [id,title,why] of [
+    ['takeWhile','Stop at the first failed test','Forward values while the condition holds. The first failure closes the connection and is excluded.'],
+    ['skipWhile','Wait for the first failed test','Ignore the initial run of matching values. Forward the first failure and everything after it.']
+  ]) add('Select values',id,title,why,{...choice('Test',predicates),value:'small'},p=>rx[id](predicates[p][1]),p=>predicates[p][2])
+  add('Select values','distinctUntilChanged','Skip adjacent duplicates','Compare each number with the last number sent downstream. An intervening different value allows a repeat.',null,()=>rx.distinctUntilChanged())
+  add('Select values','distinct','Keep each value once','Remember every different number for this subscription. A long, unbounded source can grow this set indefinitely.',null,()=>rx.distinct())
+  add('Transform & remember','map','Transform every value','Apply the chosen function once per arrival. Keep the timing and number of emissions.',choice('Function',transforms),p=>rx.map(transforms[p][1]),p=>transforms[p][2])
+  add('Transform & remember','scan','Maintain a running result','Start at zero. Update and emit the result on each arrival. Each subscription owns its own total.',choice('Operation',reducers),p=>rx.scan(reducers[p][1],0),p=>reducers[p][2])
+  add('Transform & remember','reduce','Calculate a final result','Update the total on every arrival and emit it only on successful completion. An empty source returns the seed, zero.',choice('Operation',reducers),p=>rx.reduce(reducers[p][1],0),p=>reducers[p][2])
+  add('Transform & remember','defaultIfEmpty','Supply a fallback value','Emit the fallback on completion only if no value arrived. Otherwise pass the original values.',{name:'fallback',label:'Fallback',min:-99,max:99,value:0},p=>rx.defaultIfEmpty(p))
+  for (const [id,title,why] of [
+    ['debounceTime','Wait for silence','Restart the silence timer on each arrival. Completion releases a pending value immediately.'],
+    ['throttleTime','Let the first value through','Pass a value immediately, then ignore arrivals until its timer expires. This uses the default leading-only policy.'],
+    ['auditTime','Keep the latest in a window','The first value opens a timed window. Release the latest value when the window closes. A pending window can outlive the source.'],
+    ['sampleTime','Sample at regular intervals','At each tick from subscription, emit the newest arrival since the previous tick, if any. Completion discards a pending sample.'],
+    ['delay','Deliver each value later','Schedule each arrival for later delivery. Wait for pending deliveries after a successful completion.'],
+    ['takeUntil','Stop on a timer signal','Here the control source is a timer. Its first value completes the output and disconnects the source.']
+  ]) add('Control time',id,title,why,{...ms,value:id==='takeUntil'?450:250},(p,s)=>id==='takeUntil'?rx.takeUntil(rx.timer(p,s)):rx[id](p,s),id==='takeUntil'?p=>`timer(${p})`:null,id==='takeUntil'?['timer']:[])
+  for(const [id,title,why] of [
+    ['mergeMap','Allow overlap','Start every branch immediately. All active branches can deliver results.'],
+    ['concatMap','Queue competing work','Run one branch at a time. Queue arriving values and drain the queue after source completion.'],
+    ['switchMap','Keep only the latest','Cancel the previous branch on each arrival. On source completion, wait for the last active branch.'],
+    ['exhaustMap','Ignore while busy','Ignore new arrivals until the current branch finishes. On source completion, wait for any active branch.']
+  ]) add('Manage competing work',id,title,why+' Each branch here returns its input once after the selected delay.',{...ms,label:'Branch delay (ms)'},(p,s)=>rx[id](n=>rx.timer(p,s).pipe(rx.map(()=>n))),p=>`n => timer(${p}).pipe(map(() => n))`,['timer','map'])
+  const step = id=>[id,ops[id].arg?.value??null]
+  const make = (id,title,why,steps,group='Custom tools')=>({id,title,why,steps,group})
+  const presets = [
+    make('takeEvenNumbers','Take the first N even numbers','Keep even numbers, then close the connection after the requested count.',[step('filter'),step('take')]),
+    make('runningEvenSum','Track a running sum of evens','Keep even numbers and add each one to the running total.',[step('filter'),step('scan')]),
+    make('sumFirstNumbers','Sum the first N values','Take a fixed number of values and emit their sum once.',[step('take'),step('reduce')]),
+    ...Object.values(ops).map(o=>make(o.id,o.title,o.why,[step(o.id)],o.group))
+  ]
+  const defaultInput = id => ['distinct','distinctUntilChanged','debounceTime','auditTime','sampleTime','throttleTime'].includes(id) ? [1,1,2,2,3,1,1,4] : [1,2,3,4,5,6,7,8]
+  const validSteps = steps=>Array.isArray(steps)&&steps.length>=1&&steps.length<=6&&steps.every(pair=>{
+    if(!Array.isArray(pair)||pair.length!==2||!Object.hasOwn(ops,pair[0]))return false
+    const a=ops[pair[0]].arg, p=pair[1]
+    return !a?p===null:a.list?Object.hasOwn(a.list,p):Number.isInteger(p)&&p>=a.min&&p<=a.max
+  })
+  const validName = name=>typeof name==='string'&&/^[a-z][a-zA-Z0-9]{1,39}$/.test(name)&&
+    !('await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield eval arguments undefined timer pipe source constructor async using require exports module'.split(' ').includes(name))&&!Object.hasOwn(ops,name)
+  const run = (steps,input,period)=>{
+    if(!validSteps(steps)||!Array.isArray(input)||!input.length||input.length>12||!input.every(n=>Number.isInteger(n)&&Math.abs(n)<=99)||!Number.isInteger(period)||period<10||period>2000)throw Error('Invalid example')
+    const clock = new rx.VirtualTimeScheduler()
+    const rows=['Source',...steps.map(([id])=>id)].map(name=>({name,events:[]}))
+    const observe = i=>rx.tap({
+      next:value=>rows[i].events.push({time:clock.frame,value}),
+      complete:()=>rows[i].end={time:clock.frame,kind:'complete'},
+      unsubscribe:()=>rows[i].end={time:clock.frame,kind:'cancel'}
+    })
+    const source = new rx.Observable(sink=>{
+      input.forEach((n,i)=>sink.add(clock.schedule(()=>sink.next(n),(i+1)*period)))
+      sink.add(clock.schedule(()=>sink.complete(),(input.length+1)*period))
+    })
+    const stages=steps.flatMap(([id,p],i)=>[ops[id].build(p,clock),observe(i+1)])
+    const subscription=source.pipe(observe(0),...stages).subscribe()
+    clock.flush()
+    if(!subscription.closed)throw Error('Expected a finite output')
+    return rows
+  }
+  const codeFor = (name,steps)=>{
+    const imports=new Set(['pipe'])
+    const args=[]
+    const lines=steps.map(([id,p])=>{
+      const op=ops[id]
+      imports.add(id)
+      op.extra.forEach(x=>imports.add(x))
+      let param=p??''
+      if(op.arg&&!op.arg.list){
+        const base=op.arg.name
+        let n=base,k=2
+        while(args.some(a=>a[0]===n))n=base+(k++)
+        args.push([n,p])
+        param=n
+      }
+      return `    ${id}(${op.expression?op.expression(param):param})`
+    })
+    const params=args.map(([key,p])=>`${key} = ${p}`).join(', ')
+    return `import { ${[...imports].join(', ')}, type MonoTypeOperatorFunction } from 'rxjs'\n\nexport const ${name} = (${params}): MonoTypeOperatorFunction<number> =>\n  pipe(\n${lines.join(',\n')}\n  )\n\n// const result$ = source$.pipe(${name}(${args.map(a=>a[1]).join(', ')}))\n`
+  }
+  return {ops,presets,run,codeFor,validName,validSteps,step,defaultInput}
+}
+
+const frameSource="import { animationFrames, map, of, startWith, takeWhile, type Observable } from 'rxjs'\n\nexport type Curve = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out'\n\nexport const ease = (p: number, curve: Curve): number => {\n  if (curve === 'ease-in') return p ** 3\n  if (curve === 'ease-out') return 1 - (1 - p) ** 3\n  if (curve === 'ease-in-out') return p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3\n  return p\n}\n\n// A fresh clock for each connection. Only the subscriber renders.\nexport const tween$ = (\n  from: number, to: number, durationMs: number, curve: Curve,\n  clock$: Observable<{ elapsed: number }> = animationFrames()\n): Observable<number> => {\n  if (!Number.isFinite(durationMs) || durationMs < 0) throw RangeError('Invalid duration')\n  if (durationMs === 0) return of(to)\n  return clock$.pipe(\n    map(({ elapsed }) => Math.min(1, Math.max(0, elapsed / durationMs))),\n    takeWhile(p => p < 1, true),\n    map(p => p === 1 ? to : from + (to - from) * ease(p, curve)),\n    startWith(from)\n  )\n}\n", ballSource="import { Observable, concat, merge, timer, concatMap } from 'rxjs'\n\nexport type Mode = 'sequence' | 'group' | 'stagger'\n\n// Teardown cancels the native effect. Finished balls keep their final inline style.\nexport const moveBall$ = (\n  ball: HTMLElement, distance: number, durationMs: number, easing: string\n) => new Observable<void>(sink => {\n  const target = 'translateX(' + distance + 'px)'\n  const motion = ball.animate([\n    { transform: 'translateX(0) scale(1)' },\n    { transform: 'translateX(' + distance / 2 + 'px) scale(1.32)' },\n    { transform: target }\n  ], { duration: durationMs, easing, fill: 'forwards' })\n  const finish = () => {\n    ball.style.transform = target\n    sink.next()\n    sink.complete()\n  }\n  const cancel = () => sink.complete()\n  motion.addEventListener('finish', finish)\n  motion.addEventListener('cancel', cancel)\n  return () => {\n    motion.removeEventListener('finish', finish)\n    motion.removeEventListener('cancel', cancel)\n    motion.cancel()\n  }\n})\n\nexport const runBalls$ = (\n  balls: readonly HTMLElement[], mode: Mode,\n  distance: number, durationMs: number, easing: string\n) => {\n  const moves = balls.map(ball => moveBall$(ball, distance, durationMs, easing))\n  if (mode === 'sequence') return concat(...moves)\n  if (mode === 'group') return merge(...moves)\n  const gap = Math.round(durationMs / 4)\n  return merge(...moves.map((move$, i) =>\n    timer(i * gap).pipe(concatMap(() => move$))\n  ))\n}\n"
+const frameTools=((exports,require)=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.tween$ = exports.ease = void 0;
+const rxjs_1 = require("rxjs");
+const ease = (p, curve) => {
+    if (curve === 'ease-in')
+        return p ** 3;
+    if (curve === 'ease-out')
+        return 1 - (1 - p) ** 3;
+    if (curve === 'ease-in-out')
+        return p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3;
+    return p;
+};
+exports.ease = ease;
+// A fresh clock for each connection. Only the subscriber renders.
+const tween$ = (from, to, durationMs, curve, clock$ = (0, rxjs_1.animationFrames)()) => {
+    if (!Number.isFinite(durationMs) || durationMs < 0)
+        throw RangeError('Invalid duration');
+    if (durationMs === 0)
+        return (0, rxjs_1.of)(to);
+    return clock$.pipe((0, rxjs_1.map)(({ elapsed }) => Math.min(1, Math.max(0, elapsed / durationMs))), (0, rxjs_1.takeWhile)(p => p < 1, true), (0, rxjs_1.map)(p => p === 1 ? to : from + (to - from) * (0, exports.ease)(p, curve)), (0, rxjs_1.startWith)(from));
+};
+exports.tween$ = tween$;
+
+return exports
+})({},()=>rxjs)
+const ballTools=((exports,require)=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.runBalls$ = exports.moveBall$ = void 0;
+const rxjs_1 = require("rxjs");
+// Teardown cancels the native effect. Finished balls keep their final inline style.
+const moveBall$ = (ball, distance, durationMs, easing) => new rxjs_1.Observable(sink => {
+    const target = 'translateX(' + distance + 'px)';
+    const motion = ball.animate([
+        { transform: 'translateX(0) scale(1)' },
+        { transform: 'translateX(' + distance / 2 + 'px) scale(1.32)' },
+        { transform: target }
+    ], { duration: durationMs, easing, fill: 'forwards' });
+    const finish = () => {
+        ball.style.transform = target;
+        sink.next();
+        sink.complete();
+    };
+    const cancel = () => sink.complete();
+    motion.addEventListener('finish', finish);
+    motion.addEventListener('cancel', cancel);
+    return () => {
+        motion.removeEventListener('finish', finish);
+        motion.removeEventListener('cancel', cancel);
+        motion.cancel();
+    };
+});
+exports.moveBall$ = moveBall$;
+const runBalls$ = (balls, mode, distance, durationMs, easing) => {
+    const moves = balls.map(ball => (0, exports.moveBall$)(ball, distance, durationMs, easing));
+    if (mode === 'sequence')
+        return (0, rxjs_1.concat)(...moves);
+    if (mode === 'group')
+        return (0, rxjs_1.merge)(...moves);
+    const gap = Math.round(durationMs / 4);
+    return (0, rxjs_1.merge)(...moves.map((move$, i) => (0, rxjs_1.timer)(i * gap).pipe((0, rxjs_1.concatMap)(() => move$))));
+};
+exports.runBalls$ = runBalls$;
+
+return exports
+})({},()=>rxjs)
+
+ const $=id=>document.getElementById(id)
+ const {ops,presets,run,step,defaultInput,validName,validSteps,codeFor}=createToolbox(rxjs)
+ const icons={
+  wrench:'M15 6 18 9 22 5C23 12 18 14 14 13L6 21A2.1 2.1 0 0 1 3 18L11 10C10 5 13 2 19 2Z',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
+  plus:'M5 12h14 M12 5v14',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  star:'m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7.1-6.3-3.3-6.3 3.3 1.2-7.1-5.1-5 7.1-1z',
+  stack:'m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
+  film:'M4 3h16v18H4z M8 3v18 M16 3v18 M4 9h4 M4 15h4 M16 9h4 M16 15h4 M8 12h8',
+  edit:'m15 5 4 4 M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z',
+  bin:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+  list:'M9 6h12M9 12h12M9 18h12M4 6h.1M4 12h.1M4 18h.1',
+  filter:'M2 4h20l-8 9v6l-4 2v-8z',
+  sliders:'M3 7h8 M15 7h6 M3 17h3 M10 17h11 M11 4h4v6h-4z M6 14h4v6H6z',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+  branch:'M5 4v10q0 6 7 6h8M5 4q0 6 7 6h8 M17 7l3 3-3 3 M17 17l3 3-3 3',
+  play:'M6 3 21 12 6 21z',stop:'M5 5h14v14H5z',close:'M5 5l14 14M19 5 5 19',
+  reset:'M3 4v6h6M3 10a9 9 0 1 1 2 9',swap:'M3 8h17l-4-4M21 16H4l4 4',
+  check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3 3 7-7',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  copy:'M9 9h12v12H9z M5 16H3V3h13v2',
+  move:'M4 12h16m-4-4 4 4-4 4M8 8l-4 4 4 4',
+  up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',code:'M7 7l-5 5 5 5 M17 7l5 5-5 5M14 4l-4 16'
+ }
+ const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
+ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+ document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
+ const motions=[
+  ['slide','Slide across the track','Turn elapsed time into a horizontal position in pixels.'],
+  ['fade','Fade into view','Turn progress into opacity, from invisible to fully visible.'],
+  ['rotate','Rotate one turn','Convert progress into degrees of rotation.'],
+  ['scale','Grow to full size','Interpolate the scale from one quarter to full size.'],
+  ['sequence','Move one at a time','Wait for each ball to finish before the next one starts.'],
+  ['group','Move all together','Connect all five animations at once and wait for every one to finish.'],
+  ['stagger','Offset each start','Start a ball every quarter of a duration. The motions overlap.']
+ ].map(([id,title,why],i)=>({id,title,why,native:i>=4,group:i>=4?'Web Animations API':'Frame values',motion:true}))
+ const page='https://github.com/hansschenker/'
+ const repo=page+'rxjs-operator-toolbox'
+ const link=(url,label)=>`<a href="${url}" rel="noopener noreferrer" target="_blank">${label}</a>`
+ const reserved=id=>[...presets,...motions].some(t=>t.id===id)
+ const storageKey='rxjs-toolbox.v1'
+ let mine=[],stars=new Set(),stored=true
+ try{
+   const memory=JSON.parse(localStorage.getItem(storageKey)||'{}')
+   mine=(memory.mine||[]).filter(t=>t&&validName(t.id)&&!reserved(t.id)&&validSteps(t.steps)).map(t=>({id:t.id,steps:t.steps,group:'My tools',title:'Saved composition',why:'Your saved pipeline. Change a parameter to test another case.'}))
+   stars=new Set(memory.stars||[])
+ }catch{stored=false}
+ let mode='operators',onlyStars=false,selected=presets[0],steps,source,period,editing=false,editId=null,tab='TypeScript'
+ let duration=1200,curve='ease-in-out',connection=null,rows,runCode,filename,replayTimer,toastTimer
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+ const notify=msg=>{clearTimeout(toastTimer);$('toast').textContent=msg;toastTimer=setTimeout(()=>$('toast').textContent='',3600)}
+ const saveLocal=()=>{
+  try{localStorage.setItem(storageKey,JSON.stringify({mine,stars:[...stars]}));stored=true}
+  catch{stored=false;notify('Session only. Download the TypeScript to keep a copy.')}
+ }
+ const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
+ const action=(id,sym,label,cls='light',extra='')=>`<button id="${id}" class="${cls}" ${extra}>${sym?icon(sym):''}${label}</button>`
+ const items=()=>mode==='operators'?[...mine,...presets]:motions
+ const groups={
+   'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
+   'Transform & remember':['sliders',''],'Control time':['clock','time'],'Manage competing work':['branch','branch'],
+   'Web Animations API':['film','custom'],'Frame values':['move','time']
+ }
+ const list=()=>{
+  const q=$('search').value.toLowerCase().trim().split(/\s+/)
+  $('mode').innerHTML=[['operators','stack','Operators'],['motion','film','Web animations']].map(([k,i,n])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${icon(i)}${n}</button>`).join('')
+  $('filters').innerHTML=`<button data-only="0" aria-pressed="${!onlyStars}">All tools (${items().length})</button><button data-only="1" aria-pressed="${onlyStars}">${icon('star')}Favorites</button>`
+  let group=''
+  $('list').innerHTML=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
+   const title=group!==t.group?`<div class="group">${group=t.group}</div>`:''
+   const [i,type]=groups[group]
+   const active=!editing&&t.id===selected.id
+   return `${title}<div class="row ${active?'active':''}"><button class="item" data-select="${t.id}" ${active?'aria-current="true"':''}>
+    <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
+  }).join('')||`<div class="empty">${onlyStars&&!items().some(it=>stars.has(it.id))?'Star a tool to find it here.':'No matching tools. Try a shorter name or another task.'}<p><button data-clear="true" class="soft">Show all tools</button></p></div>`
+ }
+ const modal=(title,content)=>{
+  $('modal').innerHTML=`<div class="guideTitle"><h2 id="dialogTitle">${title}</h2>${action('close','close','','icon','aria-label="Close dialog"')}</div>${content}`
+  $('close').onclick=()=>$('modal').close()
+  $('modal').showModal()
+ }
+ const guide=()=>modal('RxJS Operator Toolbox',`<p>Pick a tool by the job it does. The example runs as soon as you select it. Use the star to keep a favorite nearby.</p>
+ <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
+ <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
+ <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
+ <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
+ <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
+ <p>${link(repo,'GitHub repository')} · ${link('https://github.com/ReactiveX/rxjs/tree/7.8.2','RxJS 7.8.2')}</p>`)
+ const stop=()=>{
+  clearTimeout(replayTimer)
+  if(connection){connection.unsubscribe();connection=null}
+ }
+ const choose=(tool,scroll=true)=>{
+  stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
+  $('browser').classList.remove('open')
+  tab='TypeScript'
+  if(tool.motion){duration=tool.native?650:1200}
+  else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
+  render()
+  if(scroll)window.scrollTo(0,0)
+ }
+ const resetSearch=()=>{$('search').value='';onlyStars=false;$('list').scrollTop=0}
+ const combos=()=>JSON.stringify(steps)===JSON.stringify(selected.steps)
+ const currentName=()=>{
+  if(editing)return $('toolName').value.trim()
+  if(ops[selected.id])return 'apply'+selected.id[0].toUpperCase()+selected.id.slice(1)
+  if(combos())return selected.id
+  if(steps.length===2&&steps[0][0]==='take'&&steps[1][0]==='filter'&&steps[1][1]==='even')return 'evensAmongFirst'
+  if(selected.id==='takeEvenNumbers'&&steps[0][0]==='filter'&&steps[0][1]==='even')return selected.id
+  return 'customPipeline'
+ }
+ const enterBuilder=blank=>{
+  stop()
+  const initialName=blank?'':currentName()
+  editId=!blank&&selected.group==='My tools'?selected.id:null
+  editing=true;tab='TypeScript';mode='operators'
+  if(blank){steps=[step('filter')];source=defaultInput('');period=100}
+  $('browser').classList.remove('open')
+  resetSearch();render()
+  $('toolName').value=editId||(!reserved(initialName)?initialName:'')
+  drawDetails()
+  $('toolName').focus()
+  window.scrollTo(0,0)
+ }
+ const saveTool=()=>{
+  const id=currentName()
+  const issue=(!validName(id)||reserved(id))?'Use a new name starting with a lowercase letter. Use 2–40 letters or digits and avoid reserved names.':mine.some(t=>t.id===id&&t.id!==editId)?'A tool already uses this name. Choose a different one.':''
+  if(issue){$('invalid').textContent=issue;$('toolName').focus();return}
+  const tool={id,steps:structuredClone(steps),group:'My tools',title:'Saved composition',why:'Your saved pipeline. Change a parameter to test another case.'}
+  if(editId&&stars.delete(editId))stars.add(id)
+  mine=[tool,...mine.filter(t=>t.id!==editId)]
+  saveLocal();resetSearch()
+  editing=false;selected=tool;render();window.scrollTo(0,0);if(stored)notify('Saved in My tools')
+ }
+ const title=()=>{
+  if(editing){
+   $('current').innerHTML=`<div class="row eyebrow">${icon('wrench')}${editId?'Edit tool':'Create an operator'}</div><div class="bar titlebar">
+    <input id="toolName" class="build-name" aria-label="Operator name" placeholder="myOperator" maxlength="40" autocomplete="off">
+    <div class="settings">${action('cancelEdit','','Cancel','plain')}${action('saveTool','check','Save tool','solid')}</div></div>
+    <p id="invalid" role="alert"></p><p class="desc">Choose up to six stages. Each stage receives numbers and sends numbers to the next one.</p>`
+   $('toolName').oninput=()=>{$('invalid').textContent='';drawDetails()}
+   $('cancelEdit').onclick=()=>choose(selected)
+   $('saveTool').onclick=saveTool
+   return
+  }
+  const t=selected
+  const mineSelected=t.group==='My tools'
+  const edited=!t.motion&&!combos()&&!ops[t.id]&&currentName()!==t.id
+  const kind=t.motion?t.group:edited?'Modified pipeline':ops[t.id]?'Standard operator':mineSelected?'My operator':'Custom operator'
+  const desc=edited?(currentName()==='evensAmongFirst'?'Take the first values, then keep only even numbers among them.':'This example uses your revised stages. Give it a name to save it.'):t.why
+  $('current').innerHTML=`<div class="row eyebrow">${icon(groups[t.group][0])}${kind}</div>
+    <div class="bar titlebar"><div class="row headname"><h1>${edited?currentName():t.id}${t.motion?'':'<em>()</em>'}</h1>${star(t)}</div>
+    <div class="settings">${!t.motion&&!combos()?action('resetSteps','reset','Reset','plain'):''}
+    ${mineSelected?action('removeTool','bin','','icon','aria-label="Delete tool" title="Delete tool"'):''}
+    ${!t.motion?action('edit','edit',mineSelected?'Edit tool':'Edit pipeline'):''}</div></div><p class="desc">${desc}</p>`
+  if($('edit'))$('edit').onclick=()=>enterBuilder(false)
+  if($('resetSteps'))$('resetSteps').onclick=()=>{steps=structuredClone(t.steps);render()}
+  if($('removeTool'))$('removeTool').onclick=()=>{
+   modal('Delete this tool?',`<p>Remove <code>${t.id}</code> from this browser?</p><div class="row endbar">${action('keep','','Keep','plain')}${action('deleteTool','bin','Delete','solid')}</div>`)
+   $('keep').onclick=()=>$('modal').close()
+   $('deleteTool').onclick=()=>{mine=mine.filter(x=>x.id!==t.id);stars.delete(t.id);saveLocal();$('modal').close();resetSearch();choose(presets[0])}
+  }
+ }
+
+ const setupInput=()=>{
+  modal('Edit input',`<form id="inputForm"><label>Source values<input id="values" value="${source.join(', ')}" required maxlength="90"></label>
+  <p class="tiny">Use 1 to 12 whole numbers from −99 to 99, separated by commas.</p>
+  <label>Time between values (ms)<input id="period" type="number" step="1" min="10" max="2000" value="${period}" required></label>
+  <p class="tiny">The first number arrives after one interval. The source completes one interval after the last number.</p>
+  <p role="alert" id="problem" class="error"></p>
+  <div class="row endbar"><button id="example" type="button" class="light">Use 1 to 8</button><button class="solid">Apply input</button></div></form>`)
+  $('example').onclick=()=>{$('values').value='1, 2, 3, 4, 5, 6, 7, 8';$('period').value=100}
+  $('inputForm').onsubmit=e=>{
+   e.preventDefault()
+   const values=$('values').value.split(',').map(x=>x.trim())
+   if(values.length>12||values.some(x=>!/^[-+]?\d{1,2}$/.test(x))){$('problem').textContent='Enter up to 12 comma-separated integers between −99 and 99.';return}
+   source=values.map(Number);period=+$('period').value;$('modal').close();sync()
+  }
+ }
+ const params=(i,op,p)=>{
+  const a=op.arg
+  if(!a)return ''
+  const label=`aria-label="${op.id} ${a.label}" data-arg="${i}"`
+  return a.list?`<select ${label}>${Object.entries(a.list).map(([k,[display]])=>`<option ${k===p?'selected':''} value="${k}">${display}</option>`).join('')}</select>`:
+    `<input type="number" ${label} min="${a.min}" max="${a.max}" step="1" value="${p}" style="width:${a.max>99?84:62}px">${a.max>99?'<span class="unit">ms</span>':''}`
+ }
+ const stepView=([id,p],i)=>{
+  const op=ops[id]
+  const sw=i>0?`<button data-swap="${i}" class="swap" aria-label="Swap stages ${i} and ${i+1}" title="Swap these stages">${icon('swap')}${steps.length===2?'Swap':''}</button>`:''
+  if(!editing)return sw+`<div class="block"><code>${id}</code>${params(i,op,p)}</div>`
+  const chooses=Object.keys(groups).map(g=>{
+   const choices=Object.values(ops).filter(obj=>obj.group===g)
+   return choices.length?`<optgroup label="${g}">${choices.map(o=>`<option ${o.id===id?'selected':''} value="${o.id}">${o.id}</option>`).join('')}</optgroup>`:''
+  }).join('')
+  return `<div class="row editLine"><select aria-label="Stage ${i+1}" data-stage="${i}">${chooses}</select>${op.arg?`<div class="block">${params(i,op,p)}</div>`:''}
+  <button data-swap="${i}" class="icon" title="Move earlier" aria-label="Move stage ${i+1} earlier" ${!i?'disabled':''}>${icon('up')}</button>
+  <button data-swap="${i+1}" class="icon" title="Move later" aria-label="Move stage ${i+1} later" ${i===steps.length-1?'disabled':''}>${icon('down')}</button>
+  <button data-drop="${i}" class="icon remove" title="Remove" aria-label="Remove stage ${i+1}" ${steps.length===1?'disabled':''}>${icon('bin')}</button></div>`
+ }
+ const sync=()=>{stop();if(!editing)title();numericView();drawDetails()}
+ const numericView=()=>{
+  rows=run(steps,source,period)
+  $('bench').innerHTML=`<section class="panel"><div class="panelpad">
+  <div class="bar"><h2>${editing?'Pipeline builder':'Live example'}</h2><div class="settings">${action('input','sliders','Edit input','plain')}${action('play','play','Replay','soft')}</div></div>
+  <div class="${editing?'editor':'pipeline'}">${steps.map(stepView).join('')}${editing?action('addStage','plus','Add stage','light','style="margin-top:12px" '+(steps.length>5?'disabled':'')):`<span class="sourceSettings tiny">Every ${period} ms</span>`}</div>
+  <div class="board" id="diagram" aria-label="Value timeline"></div>
+  <div class="bar key"><span>${editing?`Input every ${period} ms · `:''}Time in milliseconds</span><span><b>|</b> Complete &nbsp; <b>×</b> Cancel ${rows[0].events.length<source.length?'&nbsp; ◌ Not received':''}</span></div>
+  </div><div class="result" id="result" aria-live="polite"></div></section>`
+  $('input').onclick=setupInput
+  $('play').onclick=replay
+  $('bench').querySelectorAll('[data-arg]').forEach(el=>el.onchange=()=>{
+    const i=+el.dataset.arg, a=ops[steps[i][0]].arg
+    if(!a.list&&(!el.value||!el.checkValidity())){el.value=steps[i][1];notify(`Use a whole number from ${a.min} to ${a.max}.`);return}
+    steps[i][1]=a.list?el.value:+el.value
+    stop();rows=run(steps,source,period)
+    if(!editing)title()
+    drawDiagram();drawDetails()
+  })
+  $('bench').querySelectorAll('[data-swap]').forEach(el=>el.onclick=()=>{const i=+el.dataset.swap;[steps[i],steps[i-1]]=[steps[i-1],steps[i]];sync()})
+  $('bench').querySelectorAll('[data-stage]').forEach(el=>el.onchange=()=>{steps[+el.dataset.stage]=step(el.value);sync()})
+  $('bench').querySelectorAll('[data-drop]').forEach(el=>el.onclick=()=>{steps.splice(+el.dataset.drop,1);sync()})
+  if($('addStage'))$('addStage').onclick=()=>{steps.push(step(steps.length===1?'take':'map'));sync();$('bench').querySelectorAll('[data-stage]')[steps.length-1].focus()}
+  drawDiagram()
+ }
+ const drawDiagram=()=>{
+  const area=$('diagram')
+  if(!area)return
+  const label=Math.max(87,Math.min(188,Math.max(...rows.map(r=>r.name.length))*8.3+3))
+  area.style.setProperty('--label',label+'px')
+  const W=Math.max(100,area.clientWidth-(innerWidth<=620?48:label+65))
+  const max=Math.max((source.length+1)*period,...rows.map(r=>r.end.time))
+  const units=Math.max(2,Math.floor(W/56))
+  const scale=100/max
+  const spacing=Math.ceil(max/units/period)*period
+  const ticks=Array.from({length:Math.floor(max/spacing)+1},(_,i)=>i*spacing)
+  area.innerHTML=rows.map((r,i)=>{
+   const color=i===0?'#345fbd':i===rows.length-1?'#be145b':'#09796f'
+   const dots=[...r.events]
+   if(!i)source.slice(dots.length).forEach((value,j)=>dots.push({time:(r.events.length+j+1)*period,value,ghost:true}))
+   const bands=[]
+   const marked=dots.map(e=>{
+    const width=Math.max(30,14+String(e.value).length*9)
+    const pos=e.time/max*W
+    const px=Math.max(width/2-6,Math.min(W+6-width/2,pos))
+    let slot=bands.findIndex(right=>right+5<=px-width/2)
+    if(slot<0)slot=bands.length
+    bands[slot]=px+width/2
+    return {...e,slot,offset:px-pos}
+   })
+   const n=Math.max(1,bands.length)
+   const h=22+34*n
+   const overlap=dots.some(e=>Math.abs(e.time-r.end.time)*W/max<24)
+   const endpos=overlap?'top:0;transform:translate(-50%,-8%);font-size:1rem;line-height:1;':''
+   return `<div class="lane" style="--color:${color};--h:${h}px;--until:${scale*r.end.time}%"><div class="lane-label">${r.name}</div>
+    <div class="track">${ticks.map(t=>`<span class="guide" style="left:${t*scale}%"></span>`).join('')}${marked.map(e=>{
+     const desc=`${e.value} at ${e.time} ms${e.ghost?' · not received':''}`
+     return `<span data-time="${e.time}" title="${desc}" aria-label="${desc}" class="dot${e.ghost?' ghost':''}" style="left:calc(${e.time*scale}% + ${e.offset}px);top:${h/2+(e.slot-(n-1)/2)*34}px">${e.value}</span>`
+    }).join('')}<span class="end" data-time="${r.end.time}" title="${r.end.kind} at ${r.end.time} ms" style="left:var(--until);${endpos}">${r.end.kind==='cancel'?'×':'|'}</span></div></div>`
+  }).join('')+`<div class="lane times"><div class="lane-label"></div><div class="track">${ticks.map(t=>`<span class="tick" style="left:${scale*t}%">${t}</span>`).join('')}</div></div>`
+  showResult()
+ }
+ const showResult=(until=Infinity)=>{
+  const out=rows.at(-1)
+  const values=out.events.filter(e=>e.time<=until).map(e=>e.value)
+  const done=until>=out.end.time
+  $('result').innerHTML=`<div class="output"><strong>Output</strong><code>${values.length?values.join(', '):done?'No values':'…'}</code></div><span class="status">${icon(done?'check':'clock')}${done?'Completed at '+out.end.time+' ms':'Replaying'}</span>`
+ }
+ const replay=()=>{
+  clearTimeout(replayTimer)
+  const play=$('play')
+  if(reduced()){drawDiagram();notify('Reduced motion is on. Showing the final result.');return}
+  const dots=Array.from($('diagram').querySelectorAll('[data-time]'))
+  const end=rows.at(-1).end.time
+  const start=performance.now()
+  play.innerHTML=icon('stop')+'Finish'
+  play.onclick=()=>{clearTimeout(replayTimer);drawDiagram();play.innerHTML=icon('play')+'Replay';play.onclick=replay}
+  const frame=()=>{
+   const t=(performance.now()-start)*end/Math.max(1200,Math.min(end*2,4500))
+   for(const d of dots)d.style.visibility=d.classList.contains('ghost')||+d.dataset.time<=t?'visible':'hidden'
+   if(t<end){showResult(t);replayTimer=setTimeout(frame,35)}
+   else{showResult();play.innerHTML=icon('play')+'Replay';play.onclick=replay}
+  }
+  frame()
+ }
+
+ const native=()=>mode==='motion'&&selected.native
+ const motionInfo=()=>{
+  const size=$('stage').querySelector('.ball').offsetWidth
+  const width=$('stage').querySelector('.rail').clientWidth
+  const distance=Math.max(0,width-size)
+  const [from,to,prop,unit]=({slide:[0,distance,'translateX','px'],fade:[0,1,'opacity',''],rotate:[0,360,'rotate','deg'],scale:[0.25,1,'scale','']})[selected.id]||[]
+  return {distance,from,to,prop,unit,ms:reduced()?0:duration}
+ }
+ const motionCode=()=>{
+  const {distance,from,to,prop,unit,ms}=motionInfo()
+  const useDuration=`const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ${duration}`
+  if(native())return ballSource+`\n\n// Give each ball a separate lane in your markup.\nconst balls = Array.from(document.querySelectorAll<HTMLElement>('.ball'))\n${useDuration}\nconst connection = runBalls$(balls, '${selected.id}', ${distance}, duration, '${curve}').subscribe()\n// connection.unsubscribe()\n`
+  const apply=selected.id==='fade'?'element.style.opacity = String(value)':`element.style.transform = '${prop}(' + value + '${unit})'`
+  return frameSource+`\n\n// Put an element with id="target" in your page.\nconst element = document.querySelector<HTMLElement>('#target')!\n${useDuration}\nconst connection = tween$(${from}, ${to}, duration, '${curve}').subscribe(value => {\n  ${apply}\n})\n// connection.unsubscribe()\n`
+ }
+ const motionView=()=>{
+  const t=selected,b=t.native
+  const swatches=['#be145e','#315dc2','#087c75','#7444ae','#b75b08']
+  const rail=(c,i)=>`<div class="rail ${b||t.id==='slide'?'':'center'}" style="--size:${b?29:60}px"><div class="ball ${b?'':'single'}" style="--fill:${c}">${b?i+1:'<svg aria-hidden="true"><use href="#toolbox"/></svg>'}</div></div>`
+  $('bench').innerHTML=`<section class="panel"><div class="panelpad"><div class="bar"><h2>${b?'Five balls':'Motion preview'}</h2><div class="settings">${action('reset','reset','Reset','plain')}${action('stop','stop','Stop','light','disabled')}${action('play','play','Play','solid')}</div></div>
+   <div id="stage" class="stage">${swatches.slice(0,b?5:1).map(rail).join('')}</div>
+   <div class="settings" style="margin-top:17px">
+   <label class="field">${b?'Per ball':'Duration'}<input id="duration" type="number" min="0" max="10000" step="1" value="${duration}" style="width:92px">ms</label>
+   <label class="field">Easing<select id="curve">${['linear','ease-in','ease-out','ease-in-out'].map(c=>`<option ${c===curve?'selected':''}>${c}</option>`).join('')}</select></label>
+   </div>
+   <p class="hint">${reduced()?'Reduced motion is on. Play goes to the final state. ':''}${b?'Stop cancels active effects and pending starts. Finished balls keep their positions.':'Stop freezes the last rendered value. Play starts again from the beginning.'}</p></div>
+   <div class="result"><div class="output"><strong>${b?'Finished':'Value'}</strong><code id="readout"></code></div><span id="motionStatus" role="status" class="status">Ready</span></div></section>`
+  const balls=[...$('stage').querySelectorAll('.ball')]
+  const display=n=>{
+   const {prop,unit}=motionInfo()
+   const text=Number(n.toFixed(3))+unit
+   $('readout').textContent=text
+   if(prop==='opacity')balls[0].style.opacity=text
+   else balls[0].style.transform=`${prop}(${text})`
+  }
+  const reset=()=>{
+   stop()
+   balls.forEach(el=>el.style.transform='')
+   if(!b)display(motionInfo().from)
+   else $('readout').textContent='0 / 5'
+   $('motionStatus').textContent='Ready'
+   $('stop').disabled=true
+  }
+  reset()
+  $('reset').onclick=reset
+  $('curve').onchange=()=>{curve=$('curve').value;reset();drawDetails()}
+  $('duration').onchange=()=>{
+   const field=$('duration')
+   if(!field.value||!field.checkValidity()){field.value=duration;notify('Use a whole duration from 0 to 10,000 ms.');return}
+   duration=+field.value;reset();drawDetails()
+  }
+  $('stop').onclick=()=>{stop();$('motionStatus').textContent='Cancelled';$('stop').disabled=true}
+  $('play').onclick=()=>{
+   reset()
+   const {distance,from,to,ms}=motionInfo()
+   $('stop').disabled=false;$('motionStatus').textContent='Running'
+   let finished=0
+   const run$=b?ballTools.runBalls$(balls,t.id,distance,ms,curve):frameTools.tween$(from,to,ms,curve)
+   connection=run$.subscribe({
+    next:n=>{if(b)$('readout').textContent=`${++finished} / 5`;else display(n)},
+    complete:()=>{$('motionStatus').textContent='Completed';$('stop').disabled=true},
+    error:err=>{$('motionStatus').textContent=err.message;$('stop').disabled=true}
+   })
+  }
+ }
+ const syntax=src=>src.split(/(\/\/[^\n]*|'[^'\n]*'|\b(?:import|export|new|as|type|const|let|if|else|from|return|void|throw)\b|\b[\w$]+(?=\()|\b\d+\.?\d*\b)/g).map((s,i)=>i%2?`<span class="${s.startsWith('//')?'com':s.startsWith("'")?'str':/^\d/.test(s)?'nm':/^(import|export|new|as|type|const|let|if|else|from|return|void|throw)$/.test(s)?'kw':'fn'}">${esc(s)}</span>`:esc(s)).join('')
+ const download=()=>{
+  const url=URL.createObjectURL(new Blob([runCode],{type:'text/plain;charset=utf-8'}))
+  const a=document.createElement('a');a.href=url;a.download=filename+'.ts';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+ }
+ const copy=async()=>{
+  try{await navigator.clipboard.writeText(runCode);notify('TypeScript copied')}
+  catch{
+   const range=document.createRange();range.selectNodeContents($('snippet'));window.getSelection().removeAllRanges();window.getSelection().addRange(range)
+   notify('Code selected. Copy it with Ctrl+C or Cmd+C.')
+  }
+ }
+ const explain=()=>{
+  if(mode==='motion')return `<div class="explain panelpad"><section><h3>${native()?'Browser animation':'Frame values'}</h3><p>${native()?'Each subscription to moveBall$ calls element.animate(). The browser draws the intermediate frames. Each natural finish emits once, then completes. A browser cancellation completes that branch without a finish value.':'animationFrames() provides elapsed milliseconds. Normalize to progress from 0 to 1, shape that progress with the selected cubic curve or linear function, then interpolate. The subscriber writes the CSS property.'}</p></section>
+  <section><h3>${native()?'Playback policy':'Ownership'}</h3><p>${native()?({sequence:'concat waits for the previous movement to complete before starting the next.',group:'merge starts every movement and waits for all of them to complete.',stagger:'Each timer delays a start by a quarter of the chosen duration relative to the previous start. merge connects those timers together.'})[selected.id]:'Each subscription gets its own frame clock. No sharing is added. An inclusive takeWhile delivers the final value before completion. Zero duration emits the target immediately.'}</p></section><p>Stop unsubscribes. Switching tools resets the preview. The TypeScript includes the ${native()?'native animation adapter':'frame calculation'} and an example subscription for your own markup.</p></div>`
+  return `<div class="explain panelpad">${steps.map(([id])=>`<section><h3><code>${id}</code> · ${ops[id].title}</h3><p>${ops[id].why}</p></section>`).join('')}
+  <section><h3>Time and lifetime</h3><p>This example connects once to a private source with one value every ${period} ms. Its clock is virtual. ${rows[0].end.kind==='cancel'?`The source subscription closes early at ${rows[0].end.time} ms.`:`The source completes at ${rows[0].end.time} ms.`} Output completes at ${rows.at(-1).end.time} ms. Replay redraws this trace at a readable speed.</p></section><p>The exported operator uses your source and the normal RxJS schedulers. Each subscription is independent unless you add sharing.</p></div>`
+ }
+ const events=()=>`<div class="tablewrap"><table><thead><tr><th>Stage</th><th>Values @ time (ms)</th><th>End (ms)</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><code>${i?i+'. ':''}${r.name}</code></td><td><code>${r.events.map(e=>e.value+'@'+e.time).join(', ')||'—'}</code></td><td>${r.end.kind} @ ${r.end.time}</td></tr>`).join('')}</tbody></table></div>`
+ const drawDetails=()=>{
+  const isMotion=mode==='motion'
+  const tabs=isMotion?['TypeScript','How it works']:['TypeScript','How it works','Event log']
+  if(isMotion){filename=selected.id;runCode=motionCode()}
+  else{
+   const name=currentName()
+   filename=validName(name)?name:'myOperator'
+   runCode=codeFor(filename,steps)
+  }
+  $('details').innerHTML=`<div class="bar dhead"><div class="tabset">${tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</div>
+  ${tab==='TypeScript'?`<div class="row">${action('copy','copy','<span class="copyText">Copy</span>','plain','aria-label="Copy TypeScript" title="Copy TypeScript"')}${action('download','download','','icon plain','aria-label="Download TypeScript" title="Download TypeScript"')}</div>`:''}</div>`+
+   (tab==='TypeScript'?`<pre id="snippet" tabindex="0"><code>${syntax(runCode)}</code></pre>`:tab==='How it works'?explain():events())
+  if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
+  $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
+  $('notes').innerHTML=isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+ }
+ const render=()=>{list();title();if(mode==='motion')motionView();else numericView();drawDetails()}
+ $('guide').onclick=$('about').onclick=guide
+ $('new').onclick=()=>enterBuilder(true)
+ $('browse').onclick=()=>{$('browser').classList.toggle('open');if($('browser').classList.contains('open'))$('search').focus()}
+ $('search').oninput=list
+ document.addEventListener('click',e=>{
+  const t=e.target.closest('button')
+  if(!$('browser').contains(e.target)&&!e.target.closest('#browse'))$('browser').classList.remove('open')
+  if(!t)return
+  const d=t.dataset
+  if(d.mode&&d.mode!==mode){resetSearch();choose(d.mode==='motion'?motions[0]:presets[0])}
+  if(d.clear){resetSearch();list()}
+  if(d.only){onlyStars=d.only==='1';list()}
+  if(d.select)choose(items().find(it=>it.id===d.select))
+  if(d.star){if(stars.has(d.star))stars.delete(d.star);else stars.add(d.star);saveLocal();list();if(!editing)title()}
+ })
+ document.addEventListener('keydown',e=>{
+  if($('modal').open)return
+  if(e.key==='Escape')$('browser').classList.remove('open')
+  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){
+   e.preventDefault();$('browser').classList.add('open');$('search').focus()
+  }
+ })
+ let prevWidth=innerWidth
+ window.addEventListener('resize',()=>{
+  if(prevWidth===innerWidth)return
+  prevWidth=innerWidth;stop()
+  if(mode==='operators'){numericView()}else{motionView();drawDetails()}
+ })
+ window.addEventListener('pagehide',stop)
+ choose(presets[0],false)
+
+
+})()</script>
+<!-- RxJS 7.8.2 — https://github.com/ReactiveX/rxjs
+                               Apache License
+                         Version 2.0, January 2004
+                      http://www.apache.org/licenses/
+
+ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+ 1. Definitions.
+
+    "License" shall mean the terms and conditions for use, reproduction,
+    and distribution as defined by Sections 1 through 9 of this document.
+
+    "Licensor" shall mean the copyright owner or entity authorized by
+    the copyright owner that is granting the License.
+
+    "Legal Entity" shall mean the union of the acting entity and all
+    other entities that control, are controlled by, or are under common
+    control with that entity. For the purposes of this definition,
+    "control" means (i) the power, direct or indirect, to cause the
+    direction or management of such entity, whether by contract or
+    otherwise, or (ii) ownership of fifty percent (50%) or more of the
+    outstanding shares, or (iii) beneficial ownership of such entity.
+
+    "You" (or "Your") shall mean an individual or Legal Entity
+    exercising permissions granted by this License.
+
+    "Source" form shall mean the preferred form for making modifications,
+    including but not limited to software source code, documentation
+    source, and configuration files.
+
+    "Object" form shall mean any form resulting from mechanical
+    transformation or translation of a Source form, including but
+    not limited to compiled object code, generated documentation,
+    and conversions to other media types.
+
+    "Work" shall mean the work of authorship, whether in Source or
+    Object form, made available under the License, as indicated by a
+    copyright notice that is included in or attached to the work
+    (an example is provided in the Appendix below).
+
+    "Derivative Works" shall mean any work, whether in Source or Object
+    form, that is based on (or derived from) the Work and for which the
+    editorial revisions, annotations, elaborations, or other modifications
+    represent, as a whole, an original work of authorship. For the purposes
+    of this License, Derivative Works shall not include works that remain
+    separable from, or merely link (or bind by name) to the interfaces of,
+    the Work and Derivative Works thereof.
+
+    "Contribution" shall mean any work of authorship, including
+    the original version of the Work and any modifications or additions
+    to that Work or Derivative Works thereof, that is intentionally
+    submitted to Licensor for inclusion in the Work by the copyright owner
+    or by an individual or Legal Entity authorized to submit on behalf of
+    the copyright owner. For the purposes of this definition, "submitted"
+    means any form of electronic, verbal, or written communication sent
+    to the Licensor or its representatives, including but not limited to
+    communication on electronic mailing lists, source code control systems,
+    and issue tracking systems that are managed by, or on behalf of, the
+    Licensor for the purpose of discussing and improving the Work, but
+    excluding communication that is conspicuously marked or otherwise
+    designated in writing by the copyright owner as "Not a Contribution."
+
+    "Contributor" shall mean Licensor and any individual or Legal Entity
+    on behalf of whom a Contribution has been received by Licensor and
+    subsequently incorporated within the Work.
+
+ 2. Grant of Copyright License. Subject to the terms and conditions of
+    this License, each Contributor hereby grants to You a perpetual,
+    worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+    copyright license to reproduce, prepare Derivative Works of,
+    publicly display, publicly perform, sublicense, and distribute the
+    Work and such Derivative Works in Source or Object form.
+
+ 3. Grant of Patent License. Subject to the terms and conditions of
+    this License, each Contributor hereby grants to You a perpetual,
+    worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+    (except as stated in this section) patent license to make, have made,
+    use, offer to sell, sell, import, and otherwise transfer the Work,
+    where such license applies only to those patent claims licensable
+    by such Contributor that are necessarily infringed by their
+    Contribution(s) alone or by combination of their Contribution(s)
+    with the Work to which such Contribution(s) was submitted. If You
+    institute patent litigation against any entity (including a
+    cross-claim or counterclaim in a lawsuit) alleging that the Work
+    or a Contribution incorporated within the Work constitutes direct
+    or contributory patent infringement, then any patent licenses
+    granted to You under this License for that Work shall terminate
+    as of the date such litigation is filed.
+
+ 4. Redistribution. You may reproduce and distribute copies of the
+    Work or Derivative Works thereof in any medium, with or without
+    modifications, and in Source or Object form, provided that You
+    meet the following conditions:
+
+    (a) You must give any other recipients of the Work or
+        Derivative Works a copy of this License; and
+
+    (b) You must cause any modified files to carry prominent notices
+        stating that You changed the files; and
+
+    (c) You must retain, in the Source form of any Derivative Works
+        that You distribute, all copyright, patent, trademark, and
+        attribution notices from the Source form of the Work,
+        excluding those notices that do not pertain to any part of
+        the Derivative Works; and
+
+    (d) If the Work includes a "NOTICE" text file as part of its
+        distribution, then any Derivative Works that You distribute must
+        include a readable copy of the attribution notices contained
+        within such NOTICE file, excluding those notices that do not
+        pertain to any part of the Derivative Works, in at least one
+        of the following places: within a NOTICE text file distributed
+        as part of the Derivative Works; within the Source form or
+        documentation, if provided along with the Derivative Works; or,
+        within a display generated by the Derivative Works, if and
+        wherever such third-party notices normally appear. The contents
+        of the NOTICE file are for informational purposes only and
+        do not modify the License. You may add Your own attribution
+        notices within Derivative Works that You distribute, alongside
+        or as an addendum to the NOTICE text from the Work, provided
+        that such additional attribution notices cannot be construed
+        as modifying the License.
+
+    You may add Your own copyright statement to Your modifications and
+    may provide additional or different license terms and conditions
+    for use, reproduction, or distribution of Your modifications, or
+    for any such Derivative Works as a whole, provided Your use,
+    reproduction, and distribution of the Work otherwise complies with
+    the conditions stated in this License.
+
+ 5. Submission of Contributions. Unless You explicitly state otherwise,
+    any Contribution intentionally submitted for inclusion in the Work
+    by You to the Licensor shall be under the terms and conditions of
+    this License, without any additional terms or conditions.
+    Notwithstanding the above, nothing herein shall supersede or modify
+    the terms of any separate license agreement you may have executed
+    with Licensor regarding such Contributions.
+
+ 6. Trademarks. This License does not grant permission to use the trade
+    names, trademarks, service marks, or product names of the Licensor,
+    except as required for reasonable and customary use in describing the
+    origin of the Work and reproducing the content of the NOTICE file.
+
+ 7. Disclaimer of Warranty. Unless required by applicable law or
+    agreed to in writing, Licensor provides the Work (and each
+    Contributor provides its Contributions) on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+    implied, including, without limitation, any warranties or conditions
+    of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+    PARTICULAR PURPOSE. You are solely responsible for determining the
+    appropriateness of using or redistributing the Work and assume any
+    risks associated with Your exercise of permissions under this License.
+
+ 8. Limitation of Liability. In no event and under no legal theory,
+    whether in tort (including negligence), contract, or otherwise,
+    unless required by applicable law (such as deliberate and grossly
+    negligent acts) or agreed to in writing, shall any Contributor be
+    liable to You for damages, including any direct, indirect, special,
+    incidental, or consequential damages of any character arising as a
+    result of this License or out of the use or inability to use the
+    Work (including but not limited to damages for loss of goodwill,
+    work stoppage, computer failure or malfunction, or any and all
+    other commercial damages or losses), even if such Contributor
+    has been advised of the possibility of such damages.
+
+ 9. Accepting Warranty or Additional Liability. While redistributing
+    the Work or Derivative Works thereof, You may choose to offer,
+    and charge a fee for, acceptance of support, warranty, indemnity,
+    or other liability obligations and/or rights consistent with this
+    License. However, in accepting such obligations, You may act only
+    on Your own behalf and on Your sole responsibility, not on behalf
+    of any other Contributor, and only if You agree to indemnify,
+    defend, and hold each Contributor harmless for any liability
+    incurred by, or claims asserted against, such Contributor by reason
+    of your accepting any such warranty or additional liability.
+
+ END OF TERMS AND CONDITIONS
+
+ APPENDIX: How to apply the Apache License to your work.
+
+    To apply the Apache License to your work, attach the following
+    boilerplate notice, with the fields enclosed by brackets "[]"
+    replaced with your own identifying information. (Don't include
+    the brackets!)  The text should be enclosed in the appropriate
+    comment syntax for the file format. We also recommend that a
+    file or class name and description of purpose be included on the
+    same "printed page" as the copyright notice for easier
+    identification within third-party archives.
+
+ Copyright (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp. and contributors
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+ 
+
+-->
+</body>
+</html>

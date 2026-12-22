@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RxJS Operator Toolbox</title>
+<meta name="description" content="See values move through RxJS operators, assemble your own tools and try browser animations.">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="toolbox" viewBox="0 0 48 42">
+  <path d="M16 12V7c0-2 1-3 3-3h10q3 0 3 3v5" fill="none" stroke="currentColor" stroke-width="4"/>
+  <path d="M3 15q0-5 5-5h32q5 0 5 5v6H3zm1 9h40v11q0 4-5 4H9q-5 0-5-4z" fill="currentColor"/>
+  <path fill="#fff" d="M11 19h5v9h-5zm21 0h5v9h-5z"/>
+</symbol>
+</svg>
+<header>
+  <div class="brand"><svg aria-hidden="true"><use href="#toolbox"/></svg><span><b>RxJS</b> Operator Toolbox</span><small>7.8.2</small></div>
+  <nav id="mode" aria-label="Toolbox sections"></nav>
+  <div class="topactions"><button id="guide" class="plain" title="Guide and credits" aria-label="Guide and credits"><i data-i="info"></i><span>Guide</span></button>
+  <button id="new" class="solid"><i data-i="plus"></i>New tool</button></div>
+</header>
+<div class="shell">
+<aside id="browser">
+  <div class="find"><label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="Find a tool or task" aria-label="Search tools by name or task" maxlength="90"><kbd>/</kbd></label>
+  <div id="filters"></div></div>
+  <div id="list" aria-label="Available tools"></div>
+  <button class="byline" id="about"><i data-i="wrench"></i><span>Toolmaker <strong>ChatGPT · OpenAI Codex</strong></span></button>
+</aside>
+<main>
+  <div class="workspace">
+    <button id="browse" class="light"><i data-i="list"></i>Browse tools</button>
+    <div id="current"></div>
+    <div id="bench"></div>
+    <div id="details" class="panel"></div>
+    <div id="notes"></div>
+  </div>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status"></div>
+<script>/*RXJS*/</script>
+<script>/*APP*/</script>
+<!--LICENSE-->
+</body>
+</html>
