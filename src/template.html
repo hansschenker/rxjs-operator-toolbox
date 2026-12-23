@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RxJS Operator Toolbox</title>
-<meta name="description" content="See values move through RxJS operators, assemble your own tools and try browser animations.">
+<meta name="description" content="Find an operator by intention across 42 use cases. Run RxJS 7.8.2 examples, build a pipeline or try web animations.">
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -21,7 +21,8 @@
   <div class="topactions"><button id="guide" class="plain" title="Guide and credits" aria-label="Guide and credits"><i data-i="info"></i><span>Guide</span></button>
   <button id="new" class="solid"><i data-i="plus"></i>New tool</button></div>
 </header>
-<div class="shell">
+<main id="intentionFinder" hidden></main>
+<div class="shell" id="toolShell">
 <aside id="browser">
   <div class="find"><label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="Find a tool or task" aria-label="Search tools by name or task" maxlength="90"><kbd>/</kbd></label>
   <div id="filters"></div></div>

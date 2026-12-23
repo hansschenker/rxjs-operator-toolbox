@@ -1,4 +1,7 @@
 import './numeric.test.mjs'
+import './intention-search.test.mjs'
+import './intention-examples.test.mjs'
+import './intention-catalogue.test.mjs'
 import { before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getEventListeners } from 'node:events'

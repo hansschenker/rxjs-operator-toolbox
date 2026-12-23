@@ -2,6 +2,7 @@
  const $=id=>document.getElementById(id)
  const {ops,presets,run,step,defaultInput,validName,validSteps,codeFor}=createToolbox(rxjs)
  const icons={
+  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16.5 7.5l-3 6-6 3 3-6z',
   wrench:'M15 6 18 9 22 5C23 12 18 14 14 13L6 21A2.1 2.1 0 0 1 3 18L11 10C10 5 13 2 19 2Z',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
   plus:'M5 12h14 M12 5v14',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
@@ -64,16 +65,20 @@
  }
  const list=()=>{
   const q=$('search').value.toLowerCase().trim().split(/\s+/)
-  $('mode').innerHTML=[['operators','stack','Operators'],['motion','film','Web animations']].map(([k,i,n])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${icon(i)}${n}</button>`).join('')
+  $('mode').innerHTML=[['operators','stack','Operators'],['intentions','compass','Find by intention'],['motion','film','Web animations']].map(([k,i,n])=>`<button data-mode="${k}" aria-pressed="${(finder.active()?'intentions':mode)===k}">${icon(i)}${n}</button>`).join('')
   $('filters').innerHTML=`<button data-only="0" aria-pressed="${!onlyStars}">All tools (${items().length})</button><button data-only="1" aria-pressed="${onlyStars}">${icon('star')}Favorites</button>`
   let group=''
-  $('list').innerHTML=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
+  const tools=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
    const title=group!==t.group?`<div class="group">${group=t.group}</div>`:''
    const [i,type]=groups[group]
    const active=!editing&&t.id===selected.id
    return `${title}<div class="row ${active?'active':''}"><button class="item" data-select="${t.id}" ${active?'aria-current="true"':''}>
     <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
   }).join('')||`<div class="empty">${onlyStars&&!items().some(it=>stars.has(it.id))?'Star a tool to find it here.':'No matching tools. Try a shorter name or another task.'}<p><button data-clear="true" class="soft">Show all tools</button></p></div>`
+  const matches=mode==='operators' && q[0] ? finder.matches($('search').value) : []
+  const hint=matches.length ? `<button class="if-suggestion" data-find>${icon('compass')}
+    <span>Find by intention<strong>${esc(matches[0].title)}${matches.length>1?' + '+(matches.length-1):''}</strong></span></button>` : ''
+  $('list').innerHTML=hint+tools
  }
  const modal=(title,content)=>{
   $('modal').innerHTML=`<div class="guideTitle"><h2 id="dialogTitle">${title}</h2>${action('close','close','','icon','aria-label="Close dialog"')}</div>${content}`
@@ -81,6 +86,7 @@
   $('modal').showModal()
  }
  const guide=()=>modal('RxJS Operator Toolbox',`<p>Pick a tool by the job it does. The example runs as soon as you select it. Use the star to keep a favorite nearby.</p>
+ <h3>Find by intention</h3><p>Describe a use case or browse 42 essential computations by value, time and concurrency. Compare choices, run a course example, or open a compatible stage in the numeric builder. During an edit, use Find a stage to add one to your draft.</p>
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
@@ -153,7 +159,8 @@
     <div class="bar titlebar"><div class="row headname"><h1>${edited?currentName():t.id}${t.motion?'':'<em>()</em>'}</h1>${star(t)}</div>
     <div class="settings">${!t.motion&&!combos()?action('resetSteps','reset','Reset','plain'):''}
     ${mineSelected?action('removeTool','bin','','icon','aria-label="Delete tool" title="Delete tool"'):''}
-    ${!t.motion?action('edit','edit',mineSelected?'Edit tool':'Edit pipeline'):''}</div></div><p class="desc">${desc}</p>`
+    ${!t.motion?action('edit','edit',mineSelected?'Edit tool':'Edit pipeline'):''}</div></div><p class="desc">${desc}</p>
+    ${!t.motion?finder.linksFor(steps):''}`
   if($('edit'))$('edit').onclick=()=>enterBuilder(false)
   if($('resetSteps'))$('resetSteps').onclick=()=>{steps=structuredClone(t.steps);render()}
   if($('removeTool'))$('removeTool').onclick=()=>{
@@ -204,6 +211,7 @@
   $('bench').innerHTML=`<section class="panel"><div class="panelpad">
   <div class="bar"><h2>${editing?'Pipeline builder':'Live example'}</h2><div class="settings">${action('input','sliders','Edit input','plain')}${action('play','play','Replay','soft')}</div></div>
   <div class="${editing?'editor':'pipeline'}">${steps.map(stepView).join('')}${editing?action('addStage','plus','Add stage','light','style="margin-top:12px" '+(steps.length>5?'disabled':'')):`<span class="sourceSettings tiny">Every ${period} ms</span>`}</div>
+  ${editing?'<a class="find-stage" href="#intentions">'+icon('compass')+'Find a stage by intention</a>':''}
   <div class="board" id="diagram" aria-label="Value timeline"></div>
   <div class="bar key"><span>${editing?`Input every ${period} ms · `:''}Time in milliseconds</span><span><b>|</b> Complete &nbsp; <b>×</b> Cancel ${rows[0].events.length<source.length?'&nbsp; ◌ Not received':''}</span></div>
   </div><div class="result" id="result" aria-live="polite"></div></section>`
@@ -363,9 +371,10 @@
   }
  }
  const syntax=src=>src.split(/(\/\/[^\n]*|'[^'\n]*'|\b(?:import|export|new|as|type|const|let|if|else|from|return|void|throw)\b|\b[\w$]+(?=\()|\b\d+\.?\d*\b)/g).map((s,i)=>i%2?`<span class="${s.startsWith('//')?'com':s.startsWith("'")?'str':/^\d/.test(s)?'nm':/^(import|export|new|as|type|const|let|if|else|from|return|void|throw)$/.test(s)?'kw':'fn'}">${esc(s)}</span>`:esc(s)).join('')
- const download=()=>{
-  const url=URL.createObjectURL(new Blob([runCode],{type:'text/plain;charset=utf-8'}))
-  const a=document.createElement('a');a.href=url;a.download=filename+'.ts';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+ const download=()=>downloadSource(runCode,filename)
+ const downloadSource=(content,name)=>{
+  const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}))
+  const a=document.createElement('a');a.href=url;a.download=name+'.ts';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
  }
  const copy=async()=>{
   try{await navigator.clipboard.writeText(runCode);notify('TypeScript copied')}
@@ -399,7 +408,13 @@
  }
  const render=()=>{list();title();if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide
- $('new').onclick=()=>enterBuilder(true)
+ $('new').onclick=()=>{
+  if(finder.active()){
+    finder.close()
+    if(editing)return
+  }
+  enterBuilder(true)
+ }
  $('browse').onclick=()=>{$('browser').classList.toggle('open');if($('browser').classList.contains('open'))$('search').focus()}
  $('search').oninput=list
  document.addEventListener('click',e=>{
@@ -407,6 +422,9 @@
   if(!$('browser').contains(e.target)&&!e.target.closest('#browse'))$('browser').classList.remove('open')
   if(!t)return
   const d=t.dataset
+  if(d.find!==undefined){finder.open($('search').value);return}
+  if(d.mode==='intentions'){finder.open();return}
+  if(d.mode&&finder.active())finder.close()
   if(d.mode&&d.mode!==mode){resetSearch();choose(d.mode==='motion'?motions[0]:presets[0])}
   if(d.clear){resetSearch();list()}
   if(d.only){onlyStars=d.only==='1';list()}
@@ -415,6 +433,7 @@
  })
  document.addEventListener('keydown',e=>{
   if($('modal').open)return
+  if(finder.active()){finder.shortcut(e);return}
   if(e.key==='Escape')$('browser').classList.remove('open')
   if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){
    e.preventDefault();$('browser').classList.add('open');$('search').focus()
@@ -423,9 +442,39 @@
  let prevWidth=innerWidth
  window.addEventListener('resize',()=>{
   if(prevWidth===innerWidth)return
+  if(finder.active())return
   prevWidth=innerWidth;stop()
   if(mode==='operators'){numericView()}else{motionView();drawDetails()}
  })
  window.addEventListener('pagehide',stop)
+ const finder=createFinder({
+  onVisibilityChange:open=>{
+    stop()
+    $('browser').classList.remove('open')
+    $('new').innerHTML=open&&editing?'Return to draft':icon('plus')+'New tool'
+    list()
+    if(!open){
+      if(mode==='motion'){motionView();drawDetails()}
+      else numericView()
+    }
+  },
+  draft:()=>editing?steps.length:null,
+  useTool:id=>{
+    if(editing){
+      if(steps.length>=6){notify('Remove a stage before adding another.');return}
+      steps.push(step(id))
+      finder.close()
+      drawDetails()
+      notify(id+' added to your draft')
+      $('bench').querySelector(`[data-stage="${steps.length-1}"]`)?.focus()
+    }else{
+      finder.close()
+      resetSearch()
+      choose(presets.find(t=>t.id===id))
+      $('edit').focus({preventScroll:true})
+    }
+  }
+ })
  choose(presets[0],false)
+ finder.start()
 

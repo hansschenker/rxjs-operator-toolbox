@@ -1,0 +1,1664 @@
+[
+  {
+    "id": "V01",
+    "title": "Transformation",
+    "goal": "I want to express each reading in a different unit.",
+    "common": "Each input gives rise to one output in the same position. The projection function determines the output value and can change its type.",
+    "varies": "The projection can use the value, its zero-based position, or both. It may also return a constant.",
+    "members": [
+      [
+        "map(f)",
+        "Compute a value from each input."
+      ],
+      [
+        "map((x, i) => f(x, i))",
+        "Include the position of the input in the calculation."
+      ],
+      [
+        "map(() => k)",
+        "Replace every input with the same value."
+      ]
+    ],
+    "choose": "Use `map` when every input needs a result. Use `filter` to omit values. If the result is an Observable, a flattening operator can subscribe to it.",
+    "caseName": "Convert a thermometer reading",
+    "story": "A thermometer reports Celsius. The display expects Fahrenheit. How many readings reach the display, and in what order?",
+    "answer": "The display receives 32, 50 and 68, then completion. The source sets the pace. Here all three conversions run during subscription.",
+    "edge": "If the projection throws, the result errors and closes its subscription to the source. Earlier outputs remain visible to the consumer.",
+    "check": "What if the projection is `c => c > 0`?",
+    "solution": "The outputs are `false`, `true`, `true`. A Boolean can be a value in its own right. Filtering by the same predicate would keep 10 and 20.",
+    "refs": [
+      "map",
+      "filter",
+      "of"
+    ],
+    "related": [
+      "V02",
+      "V04"
+    ],
+    "builder": [
+      "map"
+    ]
+  },
+  {
+    "id": "V02",
+    "title": "Selection",
+    "goal": "I want to keep only the readings that meet a rule.",
+    "common": "Each input occurrence can pass unchanged or be omitted. The retained values keep their original order.",
+    "varies": "The decision can depend on a predicate, a count or a signal. A rejection may skip one reading or end the entire selection.",
+    "members": [
+      [
+        "filter(p)",
+        "Check every input independently against the predicate."
+      ],
+      [
+        "take(n)",
+        "Forward the first n values, then complete if the limit is reached."
+      ],
+      [
+        "skip(n)",
+        "Discard the first n values and pass the rest."
+      ],
+      [
+        "takeWhile(p)",
+        "By default, complete at the first failure and omit that value."
+      ],
+      [
+        "skipWhile(p)",
+        "Omit an initial matching prefix, then keep the first failure and everything after it."
+      ],
+      [
+        "takeLast(n)",
+        "Wait for completion and emit the final n values, or all of them if fewer arrived."
+      ],
+      [
+        "skipLast(n)",
+        "Hold n values in reserve and release each older one as a new one arrives."
+      ]
+    ],
+    "choose": "Choose `filter` if a later value can qualify again. Choose `takeWhile` if the first failure marks a boundary. A stop signal can supply that boundary with `takeUntil`.",
+    "caseName": "A return to normal",
+    "story": "A cold room should stay below 8 degrees. The readings are 5, 6, 10 and 4. Do we want every safe reading or just the safe prefix before the first breach?",
+    "answer": "The result emits 5, 6 and 4, then completes. The failed test at 10 suppresses one value. The next reading still gets its own test.",
+    "edge": "`take(0)` completes without subscribing to its input. A source that normally starts work on subscription never starts through this path.",
+    "check": "Which readings would `takeWhile(t => t < 8, true)` forward?",
+    "solution": "5, 6 and 10. The inclusive flag admits the first failing reading and then completes. The 4 is outside the selected prefix.",
+    "refs": [
+      "filter",
+      "take",
+      "skip",
+      "takeWhile",
+      "takeUntil",
+      "of",
+      "skipWhile",
+      "takeLast",
+      "skipLast"
+    ],
+    "related": [
+      "V07",
+      "V08",
+      "V09"
+    ],
+    "builder": [
+      "filter",
+      "take",
+      "skip",
+      "takeWhile",
+      "skipWhile",
+      "takeLast",
+      "skipLast"
+    ]
+  },
+  {
+    "id": "V03",
+    "title": "Accumulation",
+    "goal": "I want one final result when the sequence ends.",
+    "common": "The operator remembers a summary as values arrive. On normal completion it emits a final result if one is defined, then completes.",
+    "varies": "The summary can be a count, an extreme value or a custom state. The choice of seed determines what an empty sequence can report.",
+    "members": [
+      [
+        "reduce(step, seed)",
+        "Apply a user-defined step and emit the final state."
+      ],
+      [
+        "count()",
+        "Report how many values arrived. An empty source gives zero."
+      ],
+      [
+        "min() / max()",
+        "Keep an extreme value. An empty source gives no value."
+      ],
+      [
+        "toArray()",
+        "Retain all values in arrival order and emit one array."
+      ]
+    ],
+    "choose": "Use a built-in summary when it expresses the question exactly. Choose `reduce` for a custom summary. Choose `scan` when someone needs to see the intermediate states.",
+    "caseName": "The closing inventory",
+    "story": "A station opens with 8 bicycles. Riders return 3 bikes, rent 2, then return 1. The source completes at closing. When is the count published?",
+    "answer": "The state moves through 11, 9 and 10. Only 10 is emitted, at closing, immediately followed by completion.",
+    "edge": "Unsubscribing before closing discards the pending summary. An error also prevents the final result. A source that stays open can keep the consumer waiting indefinitely.",
+    "check": "What if the station closes without a single movement?",
+    "solution": "The seeded reduction emits 8 and completes. Without a seed, an empty reduction completes without emitting a value.",
+    "refs": [
+      "reduce",
+      "count",
+      "min",
+      "max",
+      "toArray",
+      "scan",
+      "of"
+    ],
+    "related": [
+      "V04",
+      "V07",
+      "C13"
+    ],
+    "builder": [
+      "reduce"
+    ]
+  },
+  {
+    "id": "V04",
+    "title": "State transition",
+    "goal": "I want to publish the new state after each change.",
+    "common": "An input and the current state determine a transition. Each emitted state becomes the current state for the next step.",
+    "varies": "The step can return a state immediately or produce states through a Branch. Overlapping Branches may start from the same state.",
+    "members": [
+      [
+        "scan(step, seed)",
+        "Compute and emit one new state for each input."
+      ],
+      [
+        "mergeScan(step, seed)",
+        "Merge state updates from Branches, which may overlap."
+      ],
+      [
+        "switchScan(step, seed)",
+        "Replace the active Branch on each new input, retaining the last emitted state."
+      ]
+    ],
+    "choose": "Use `scan` for local updates. If producing state requires a Branch, choose `mergeScan(step, seed, 1)` to queue work or `switchScan` to let new inputs replace unfinished work.",
+    "caseName": "A live bike counter",
+    "story": "The same station opens with 8 bicycles. A live display needs a count after each movement. Does a subscriber see the opening count before the first movement?",
+    "answer": "The display receives 11, 9 and 10, then completion. The seed supplies the first calculation. To display 8 initially, add `startWith(8)` after `scan`.",
+    "edge": "Each subscription runs its own accumulator. To share state and replay the latest value while connected, put `shareReplay({ bufferSize: 1, refCount: true })` after `scan`.",
+    "check": "What happens if we append `take(2)`?",
+    "solution": "The display gets 11 and 9, then completes. The downstream limit closes this subscription before the final movement.",
+    "refs": [
+      "scan",
+      "mergeScan",
+      "switchScan",
+      "startWith",
+      "shareReplay",
+      "take",
+      "of"
+    ],
+    "related": [
+      "V03",
+      "V05",
+      "C15"
+    ],
+    "builder": [
+      "scan"
+    ]
+  },
+  {
+    "id": "V05",
+    "title": "Recursion",
+    "goal": "I want each result to reveal more work to explore.",
+    "common": "Each admitted value goes downstream and also becomes input to the same projection. Its Branch can emit zero, one or many successor values.",
+    "varies": "The projection defines the successors and leaf nodes. The concurrency limit determines how many Branches can be active at once.",
+    "members": [
+      [
+        "expand(next)",
+        "Follow new values recursively, allowing Branches to overlap."
+      ],
+      [
+        "expand(next, 1)",
+        "Allow one active Branch. Queue additional values in arrival order."
+      ]
+    ],
+    "choose": "Use `expand` to follow links discovered along the way. Use `generate` for a single chain driven by a state update. Use `mergeMap` if only one level of children is wanted.",
+    "caseName": "Explore a folder tree",
+    "story": "Folder 0 contains 1 and 2. Folder 1 contains 3. The remaining folders are empty. With one active Branch, which appears first, folder 2 or folder 3?",
+    "answer": "The result emits 0, 1, 2 and 3, then completes. Folder 0 queues both children before folder 1 can add its own child. An empty list ends just that path.",
+    "edge": "Completion requires a finished source, an empty queue and no active Branches. Cyclic links need a stopping rule. Downstream deduplication alone cannot stop recursion.",
+    "check": "What changes if we remove the concurrency limit?",
+    "solution": "With these synchronous arrays, the order becomes 0, 1, 3, 2. Folder 1 is explored immediately. Asynchronous timing can change the order again.",
+    "refs": [
+      "expand",
+      "from",
+      "generate",
+      "mergeMap",
+      "of"
+    ],
+    "related": [
+      "V06",
+      "C14"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V06",
+    "title": "Generation",
+    "goal": "I want to produce a sequence from a rule or a starting value.",
+    "common": "A creation function describes how to produce values upon subscription. The consumer supplies a starting point, a rule or a finite set of values.",
+    "varies": "A source can follow a regular numerical pattern, evolve a state, or emit values supplied directly. Its stopping rule determines when it completes.",
+    "members": [
+      [
+        "of(...values)",
+        "Emit each argument as one value, even if an argument is an array."
+      ],
+      [
+        "range(start, count)",
+        "Produce consecutive integers from the starting value."
+      ],
+      [
+        "generate(options)",
+        "Apply a condition and an update to a state, with an optional output projection."
+      ]
+    ],
+    "choose": "Use `range` for consecutive integers and `generate` for custom steps. If a separate event should trigger every update, feed that event stream to `scan`.",
+    "caseName": "Choose image widths",
+    "story": "Start at 160 pixels. Double the width while it fits a limit of 1,000 pixels. Is the first oversized width delivered to the image processor?",
+    "answer": "The result emits 160, 320 and 640, then completes. The condition rejects 1,280 before it can be emitted. Each new subscription starts at 160.",
+    "edge": "These examples run synchronously. An unbounded synchronous generator can occupy the whole turn. A downstream `take(n)` can impose a finite limit.",
+    "check": "What if the limit is 100 pixels?",
+    "solution": "The source completes immediately without an output. It tests the initial state before emitting anything.",
+    "refs": [
+      "of",
+      "range",
+      "generate",
+      "scan",
+      "take"
+    ],
+    "related": [
+      "V05",
+      "T03"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V07",
+    "title": "Quantification",
+    "goal": "I want one yes or no answer about an entire sequence.",
+    "common": "The result is a Boolean about the sequence. It can be emitted as soon as enough evidence exists, sometimes before the source finishes.",
+    "varies": "The question may concern all values, at least one value or the absence of values. Each question has different decisive evidence.",
+    "members": [
+      [
+        "every(p)",
+        "One failure proves false. Completion without a failure proves true."
+      ],
+      [
+        "isEmpty()",
+        "One value proves false. Completion without a value proves true."
+      ],
+      [
+        "filter(p) + isEmpty()",
+        "Ask whether no input matches. Negate the result to ask whether any input matches."
+      ]
+    ],
+    "choose": "Use `every` to validate an entire batch. For any match, apply `filter(p), isEmpty(), map(empty => !empty)`. Use `find` if the consumer needs the matching value itself.",
+    "caseName": "Validate a shipment",
+    "story": "Each parcel must weigh at most 10 kg. The scale offers 4, 7, 12 and 6. How many weights must the rule inspect to decide?",
+    "answer": "The third parcel proves the answer is `false`. The result emits that Boolean and completes immediately. There is no need to examine the fourth parcel.",
+    "edge": "On an empty source, both `every(p)` and `isEmpty()` emit `true`. No item failed the rule, and no item arrived. Require a separate presence check if empty shipments are invalid.",
+    "check": "What if all parcels pass but the scale stays connected indefinitely?",
+    "solution": "No result yet. The next parcel might still violate the rule. A completion boundary is needed to prove that every parcel passed.",
+    "refs": [
+      "every",
+      "isEmpty",
+      "filter",
+      "map",
+      "find",
+      "of"
+    ],
+    "related": [
+      "V02",
+      "V08"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V08",
+    "title": "Search",
+    "goal": "I want the first or last match, or its position.",
+    "common": "Search resolves a question about one position in a sequence. It can report the item or its index, with a defined policy for a missing match.",
+    "varies": "The direction of interest determines when the answer is known. A missing match can yield a sentinel, a chosen default or an error.",
+    "members": [
+      [
+        "find(p)",
+        "Return the first match or undefined if the source finishes without a match."
+      ],
+      [
+        "findIndex(p)",
+        "Return the first matching zero-based position, or -1 on no match."
+      ],
+      [
+        "first(p)",
+        "Return the first match. An absent match raises EmptyError unless a default is given."
+      ],
+      [
+        "last(p)",
+        "Wait for completion, then return the last match. The same default policy applies."
+      ]
+    ],
+    "choose": "Use `find` for an optional item and `first` when absence is exceptional. If `undefined` is itself valid data, `findIndex` can distinguish a match from a miss.",
+    "caseName": "Locate an overdue job",
+    "story": "A dashboard records waiting times of 2, 8, 12 and 6 minutes. The target is the first job waiting more than 5 minutes. Does the dashboard need all four times?",
+    "answer": "The result emits 8 and completes as soon as the second reading arrives. The shorter job at the end cannot change which job crossed the threshold first.",
+    "edge": "`last` can hold a candidate forever on an open source. Unsubscribing discards the candidate. Normal completion lets the operator publish it.",
+    "check": "How do `find`, `findIndex` and `first` answer if the threshold rises to 20?",
+    "solution": "On completion, `find` emits `undefined`, `findIndex` emits -1 and `first` errors without a default. The first two then complete.",
+    "refs": [
+      "find",
+      "findIndex",
+      "first",
+      "last",
+      "of"
+    ],
+    "related": [
+      "V02",
+      "V07"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V09",
+    "title": "Deduplication",
+    "goal": "I want to suppress repeats without losing meaningful changes.",
+    "common": "Forward the first input. Suppress later inputs that match a remembered value or key. Retained values pass through unchanged.",
+    "varies": "The memory may include every key since a reset or only the last emitted key. Equality can use a selected field or a comparison function.",
+    "members": [
+      [
+        "distinct(keySelector)",
+        "Remember each selected key until a flush signal or teardown."
+      ],
+      [
+        "distinctUntilChanged()",
+        "Compare each candidate to the last emitted value using strict equality."
+      ],
+      [
+        "distinctUntilKeyChanged(k)",
+        "Compare a named property on each candidate with that property on the last emitted item."
+      ]
+    ],
+    "choose": "Use `distinct` for a list of unique visitors. Use `distinctUntilChanged` for a status display where returning to a previous state matters.",
+    "caseName": "The door opens again",
+    "story": "A sensor reports open twice, then closed, then open again. The display should redraw only when the door changes state. Which reports survive?",
+    "answer": "The result emits open, closed and open, then completes. The last open differs from the last accepted report, closed, so it survives.",
+    "edge": "An unbounded stream of unique keys can make the set inside `distinct` grow without bound. Its optional flush source can clear remembered keys on a signal.",
+    "check": "What would the display miss if we used `distinct()` instead?",
+    "solution": "It would show open and closed, then complete. The final open is already in the remembered set, so the display would show the wrong final state.",
+    "refs": [
+      "distinct",
+      "distinctUntilChanged",
+      "distinctUntilKeyChanged",
+      "of"
+    ],
+    "related": [
+      "V02",
+      "V10"
+    ],
+    "builder": [
+      "distinctUntilChanged",
+      "distinct"
+    ]
+  },
+  {
+    "id": "V10",
+    "title": "Pairing",
+    "goal": "I want each observation beside its predecessor.",
+    "common": "Each result contains two observations in order. With adjacent pairs, a value can be the second item in one pair and the first in the next.",
+    "varies": "The pairing rule determines whether pairs overlap, whether the first observation has a baseline and how to handle an unmatched item.",
+    "members": [
+      [
+        "pairwise()",
+        "Emit adjacent pairs from the second input onward."
+      ],
+      [
+        "startWith(x) + pairwise()",
+        "Pair the first actual input with an explicit baseline."
+      ],
+      [
+        "bufferCount(2) + filter(p)",
+        "Keep only full, non-overlapping pairs by checking length is two."
+      ]
+    ],
+    "choose": "Choose `pairwise` to measure change from the previous observation. Choose complete disjoint batches of two to match consecutive items exactly once. For two sources, consider `zip`.",
+    "caseName": "Read a bicycle odometer",
+    "story": "The trip log contains cumulative distances of 12, 17 and 20 km. We want the distance covered between readings. How many distances can we calculate?",
+    "answer": "The pairs are [12, 17] and [17, 20]. The result emits 5 and 3, then completes. The middle reading belongs to both legs.",
+    "edge": "A single observation followed by completion yields no pair. A baseline adds information. Choose it only when the starting observation is genuinely known.",
+    "check": "What if the trip started at 10 km and we insert `startWith(10)` before `pairwise()`?",
+    "solution": "The initial pair [10, 12] adds a first leg of 2 km. The outputs become 2, 5 and 3.",
+    "refs": [
+      "pairwise",
+      "startWith",
+      "bufferCount",
+      "filter",
+      "zip",
+      "map",
+      "of"
+    ],
+    "related": [
+      "V12",
+      "C10"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V11",
+    "title": "Classification",
+    "goal": "I want separate streams for values that share a characteristic.",
+    "common": "A rule assigns each value to a category. Each group can then be processed independently, preserving the arrival order of the values within it.",
+    "varies": "The category can be a key discovered at runtime or a yes or no decision. The lifetime of a group determines how long the same key identifies that group.",
+    "members": [
+      [
+        "groupBy(keySelector)",
+        "Produce a stream of groups as new keys appear. Each group exposes its key."
+      ],
+      [
+        "partition(source, p)",
+        "Return two Observables for matching and nonmatching values."
+      ]
+    ],
+    "choose": "Use `groupBy` for a stream per sensor or station. Use `partition` for two known outcomes. Its two outputs subscribe separately, so plan sharing if the source starts work.",
+    "caseName": "Count platform departures",
+    "story": "Trains depart from platforms A, B and A. Open a counter for each new platform. When will each counter report its total?",
+    "answer": "The result emits [A, 2] and [B, 1], then completes. Each group starts counting as soon as it appears. Here the source ending closes both groups and releases their counts.",
+    "edge": "By default, groups do not replay values to late subscribers. Queuing one group behind another can lose data. A duration can close groups on a long-lived source.",
+    "check": "What if the source emits another B and then stays open?",
+    "solution": "Both counters now hold 2. Neither has emitted a count because the groups are still open. Use a running count with `scan` for live updates.",
+    "refs": [
+      "groupBy",
+      "partition",
+      "mergeMap",
+      "count",
+      "map",
+      "scan",
+      "of"
+    ],
+    "related": [
+      "V12",
+      "C08"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V12",
+    "title": "Segmentation",
+    "goal": "I want to process a sequence in batches or live chunks.",
+    "common": "Boundaries define which input occurrences belong together. The operator exposes each segment as a collected array or a live Observable.",
+    "varies": "Count, time or a separate signal can define the boundaries. Segments can touch, overlap or leave gaps. Partial segments need an explicit policy.",
+    "members": [
+      [
+        "bufferCount(n, step)",
+        "Collect arrays of up to n items. The step sets the distance between starts."
+      ],
+      [
+        "windowCount(n, step)",
+        "Open a live Observable at each start and pass items into it as they arrive."
+      ],
+      [
+        "buffer(signal$)",
+        "Collect an array until the control source emits, then start the next batch."
+      ]
+    ],
+    "choose": "Use a buffer when a consumer expects a whole batch. Use a window when processing should begin with the first item. Subscribe to live windows promptly to see the earliest items.",
+    "caseName": "Inspect overlapping samples",
+    "story": "A technician wants sets of three measurements with one shared measurement between consecutive sets. Recording stops after measurement 5. Which batches arrive?",
+    "answer": "The result emits [1, 2, 3], then [3, 4, 5]. A third batch started at 5. Normal completion releases [5] and then completes the result.",
+    "edge": "An error or early unsubscription discards unfinished batches. To require full triples even on normal completion, follow with `filter(xs => xs.length === 3)`.",
+    "check": "What if the technician removes the second argument?",
+    "solution": "The default step equals the batch size. The batches become [1, 2, 3] and [4, 5] with no overlap.",
+    "refs": [
+      "bufferCount",
+      "windowCount",
+      "buffer",
+      "filter",
+      "of"
+    ],
+    "related": [
+      "V11",
+      "T10",
+      "T11"
+    ],
+    "builder": []
+  },
+  {
+    "id": "V13",
+    "title": "Comparison",
+    "goal": "I want to know whether two streams carry the same values in order.",
+    "common": "Compare two sequences position by position. Equality requires equal lengths and a successful comparison at every position. Arrival times can differ.",
+    "varies": "The comparison rule may use strict equality or a domain rule. The relative speeds of the sources determine how many unmatched values must wait.",
+    "members": [
+      [
+        "sequenceEqual(other$)",
+        "Use strict equality for corresponding values."
+      ],
+      [
+        "sequenceEqual(other$, eq)",
+        "Supply a comparison rule, for example equality of item identifiers."
+      ]
+    ],
+    "choose": "Use `sequenceEqual` to obtain one verdict including length. Use `zip` to inspect individual pairs. Comparing only zipped pairs can overlook extra values in the longer sequence.",
+    "caseName": "Verify a route",
+    "story": "The plan lists stops A, B and C. The recorded log uses lower-case letters. Should differences in capitalization change the verdict?",
+    "answer": "All corresponding stops match under the chosen rule. After both sources complete with equal lengths, the result emits `true` and completes.",
+    "edge": "A mismatched pair can settle the answer early. A slow source can force many unmatched items to wait in memory. Matching prefixes alone cannot establish equality.",
+    "check": "Suppose the recorded route adds a fourth stop D. What changes?",
+    "solution": "The result is `false`. The first three matches still hold, but the extra stop has no counterpart in the completed plan.",
+    "refs": [
+      "sequenceEqual",
+      "zip",
+      "of"
+    ],
+    "related": [
+      "C10",
+      "V07"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T01",
+    "title": "Timestamping",
+    "goal": "I want to record when each reading arrives.",
+    "common": "Each value travels downstream with a clock reading taken at the point where the operator observes it. The clock can measure arrival even if the value contains no time information.",
+    "varies": "Choose the clock and the observation point. Moving the stamp across a delay changes the question the measurement answers.",
+    "members": [
+      [
+        "timestamp()",
+        "Attach the current time from the default clock to every value."
+      ],
+      [
+        "timestamp(clock)",
+        "Use the supplied clock’s now() method, for example a test clock."
+      ]
+    ],
+    "choose": "Use a timestamp to place an event on a timeline. Use `timeInterval` to measure a gap. Retain any device timestamp separately if you also need the original event time.",
+    "caseName": "Where did the time go?",
+    "story": "A sensor sends `a` at 2 ms and `b` at 5 ms. Delivery to the screen takes 3 ms. Which times will the screen receive inside the records?",
+    "answer": "At 5 ms the screen receives `a` with timestamp 2. At 8 ms it receives `b` with timestamp 5, then completion. Each stamp was attached before delivery.",
+    "edge": "The stamp describes the local observation. Two synchronous values can have identical timestamps. Keep a separate sequence number when ties matter.",
+    "check": "What changes if you put `timestamp()` after `delay(3)`?",
+    "solution": "The records now carry 5 and 8. Arrival times stay the same because only the measurement moved.",
+    "refs": [
+      "timestamp",
+      "delay",
+      "timeInterval"
+    ],
+    "related": [
+      "T02",
+      "T05"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T02",
+    "title": "Duration measurement",
+    "goal": "I want to measure how long I waited between events.",
+    "common": "Read a clock at two boundaries and subtract the earlier reading from the later one. The difference tells us how much time passed.",
+    "varies": "The starting boundary can be subscription, the previous value or a chosen event. The choice determines whether a first interval exists.",
+    "members": [
+      [
+        "timeInterval()",
+        "Measure from subscription to the first value, then between successive values."
+      ],
+      [
+        "timestamp() + pairwise()",
+        "Keep both endpoints. Subtract their timestamps with map to get each gap."
+      ]
+    ],
+    "choose": "Choose `timeInterval` when the first wait matters. Choose consecutive stamped pairs when a gap only makes sense between two actual events.",
+    "caseName": "Three pulses, how many gaps?",
+    "story": "A monitor starts at 0 ms. Three pulses arrive at 2, 3 and 7 ms. Predict the interval attached to each pulse.",
+    "answer": "The monitor reports 2 at 2 ms, 1 at 3 ms and 4 at 7 ms. It completes at 9 ms. The first measurement starts at subscription.",
+    "edge": "An idle source produces no duration report until a value arrives. Use `timeout` if waiting too long must itself cause an action.",
+    "check": "Which durations remain if you subtract consecutive pulse timestamps?",
+    "solution": "Only 1 and 4. A pair of pulses first exists at 3 ms.",
+    "refs": [
+      "timeInterval",
+      "timestamp",
+      "pairwise",
+      "map",
+      "timeout"
+    ],
+    "related": [
+      "T01",
+      "T12"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T03",
+    "title": "Periodic generation",
+    "goal": "I want a regular signal to trigger a refresh.",
+    "common": "A scheduler supplies a repeating sequence of ticks. Each subscription starts a counter at zero and produces values without waiting for another source.",
+    "varies": "Choose the first due time, the interval between ticks and the signal or count that ends the sequence.",
+    "members": [
+      [
+        "interval(period)",
+        "Wait one full period before the first tick."
+      ],
+      [
+        "timer(start, period)",
+        "Schedule the first tick independently of the repeating period."
+      ]
+    ],
+    "choose": "Use `interval` for an evenly spaced first and subsequent wait. Use `timer(0, period)` to schedule the first refresh immediately and then repeat.",
+    "caseName": "Refresh a display three times",
+    "story": "The display needs 2 ms to initialize. It can then refresh every 4 ms. At what times does it receive its first three ticks?",
+    "answer": "The counter emits 0 at 2 ms, 1 at 6 ms and 2 at 10 ms. At 10 ms `take(3)` completes the result and cancels the timer.",
+    "edge": "A repeating timer has no natural last tick. Separate subscriptions use separate schedules unless you share the sequence. Real clocks may run late.",
+    "check": "What changes with `interval(4)` followed by the same limit?",
+    "solution": "The ticks move to 4, 8 and 12 ms. The first wait now equals the period.",
+    "refs": [
+      "interval",
+      "timer",
+      "take"
+    ],
+    "related": [
+      "T04",
+      "T09"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T04",
+    "title": "Timed activation",
+    "goal": "I want to wait before starting an operation.",
+    "common": "A scheduled signal marks the moment an operation may begin. To postpone the operation itself, arrange for its subscription to start when that signal arrives.",
+    "varies": "The trigger can be a relative delay or a calendar date. The next step can use the tick as a signal or subscribe to a Branch.",
+    "members": [
+      [
+        "timer(wait)",
+        "Emit one zero after a relative wait, then complete."
+      ],
+      [
+        "timer(date)",
+        "Schedule a single tick for a specified date."
+      ],
+      [
+        "timer + concatMap",
+        "Use that tick to subscribe to the requested operation."
+      ]
+    ],
+    "choose": "Use a timer before an on-demand operation to defer the start. Use `delay` to postpone delivery from an operation that should start now.",
+    "caseName": "Start the request after warm-up",
+    "story": "A request emits a response 2 ms after subscription and completes 1 ms later. The client waits 4 ms before starting it. When does the response arrive?",
+    "answer": "The timer emits at 4 ms and starts the request. The response arrives at 6 ms. The result completes at 7 ms after the request finishes.",
+    "edge": "A live source may already be producing before the timer fires. Delaying the subscription can miss events produced during the wait.",
+    "check": "What if the subscriber disconnects at 3 ms?",
+    "solution": "The timer is cancelled before its tick. The request never starts and the subscriber receives no completion.",
+    "refs": [
+      "timer",
+      "concatMap",
+      "delay"
+    ],
+    "related": [
+      "T05",
+      "T13"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T05",
+    "title": "Delay",
+    "goal": "I want to deliver values later while listening immediately.",
+    "common": "Subscribe to the data source now. Hold each arriving value until its own due time or release signal, then forward it.",
+    "varies": "All values may wait the same duration, share a target date or depend on individual signals. Different waits can change delivery order.",
+    "members": [
+      [
+        "delay(duration)",
+        "Shift each value by the same duration."
+      ],
+      [
+        "delay(date)",
+        "Hold early arrivals until a common date."
+      ],
+      [
+        "delayWhen(select)",
+        "Release each value on the first emission of its selected control source."
+      ]
+    ],
+    "choose": "Choose `delay` for a uniform wait. Choose `delayWhen` when the wait depends on the value. If a new value should replace an older pending one, consider `debounceTime`.",
+    "caseName": "Two packets take different routes",
+    "story": "Packet a arrives at 1 ms and waits 5 ms. Packet b arrives at 3 ms and waits 1 ms. Which reaches the receiver first?",
+    "answer": "Packet b arrives downstream at 4 ms. Packet a follows at 6 ms, then the result completes. The source ended at 5 ms while a was still waiting.",
+    "edge": "A source error immediately discards pending values. In RxJS 7.8.2 a `delayWhen` control that completes without emitting drops its associated value.",
+    "check": "What happens if both packets instead use `delay(5)`?",
+    "solution": "Packet a arrives at 6 ms and b at 8 ms. Equal waits preserve their order. Completion follows b at 8 ms.",
+    "refs": [
+      "delay",
+      "delayWhen",
+      "timer",
+      "debounceTime"
+    ],
+    "related": [
+      "T04",
+      "T13"
+    ],
+    "builder": [
+      "delay"
+    ]
+  },
+  {
+    "id": "T06",
+    "title": "Silence detection",
+    "goal": "I want the latest input when the user pauses.",
+    "common": "Keep the latest candidate. Each new value replaces the candidate and restarts the wait. A quiet period lets the pending value through.",
+    "varies": "The quiet period can have a fixed length or depend on a control source chosen for each new value.",
+    "members": [
+      [
+        "debounceTime(wait)",
+        "Require the same quiet interval after every arrival."
+      ],
+      [
+        "debounce(select)",
+        "Wait for a signal selected from the latest value. Replace the old wait on each arrival."
+      ]
+    ],
+    "choose": "Use `debounceTime` for a pause in typing. Choose `auditTime` when continuous changes should still produce periodic updates.",
+    "caseName": "A search box closes early",
+    "story": "Edits a, b and c arrive at 1, 3 and 8 ms. The input closes at 9 ms. Which edits pass a 3 ms silence rule?",
+    "answer": "At 3 ms b replaces a. At 6 ms b passes after a quiet interval. At 9 ms normal completion releases c immediately and then completes the result.",
+    "edge": "An error or unsubscription discards the pending value. On an ongoing source, edits closer together than the wait can postpone output indefinitely.",
+    "check": "What if the source stays open until 13 ms with no more edits?",
+    "solution": "The first output stays at 6 ms. The last edit c passes at 11 ms after its full wait. Completion follows at 13 ms.",
+    "refs": [
+      "debounceTime",
+      "debounce",
+      "auditTime"
+    ],
+    "related": [
+      "T07",
+      "T08",
+      "T09"
+    ],
+    "builder": [
+      "debounceTime"
+    ]
+  },
+  {
+    "id": "T07",
+    "title": "Rate limiting",
+    "goal": "I want to respond at once and suppress rapid repeats.",
+    "common": "A throttle interval limits which arrivals can pass. With the default settings, the first admitted value starts a period during which subsequent values are ignored.",
+    "varies": "Choose a fixed or dynamic duration. The leading and trailing options control delivery at the beginning and end of the interval.",
+    "members": [
+      [
+        "throttleTime(wait)",
+        "Accept the first value, then suppress arrivals for a fixed duration by default."
+      ],
+      [
+        "throttle(select)",
+        "Use a selected control source to determine when the interval ends."
+      ]
+    ],
+    "choose": "Use a throttle for a time limit between admissions. Use `exhaustMap` if actual completion of an active operation should determine when to accept another request.",
+    "caseName": "A noisy button",
+    "story": "A button produces pulses at 1, 3, 6 and 7 ms. Which pulses pass if every accepted pulse starts a 4 ms wait?",
+    "answer": "Pulse a passes at 1 ms and suppresses b. Pulse c passes at 6 ms and suppresses d. The result completes at 11 ms.",
+    "edge": "With default settings, a suppressed pulse neither extends the interval nor returns on completion. Enabling trailing delivery changes that rule.",
+    "check": "If the operation started by a takes 8 ms, can c still get through?",
+    "solution": "Yes. The throttle interval ends at 5 ms, regardless of whether the earlier operation is still active.",
+    "refs": [
+      "throttleTime",
+      "throttle",
+      "exhaustMap"
+    ],
+    "related": [
+      "T06",
+      "T08",
+      "C05"
+    ],
+    "builder": [
+      "throttleTime"
+    ]
+  },
+  {
+    "id": "T08",
+    "title": "Trailing selection",
+    "goal": "I want the latest reading at the end of each active interval.",
+    "common": "The first arrival while idle opens an interval. Later arrivals replace the stored value without moving the end. When the duration signals, the latest value is emitted.",
+    "varies": "The first arrival can start a fixed timer or select a control source whose next emission closes the interval.",
+    "members": [
+      [
+        "auditTime(span)",
+        "Use a fixed duration measured from the opening value."
+      ],
+      [
+        "audit(select)",
+        "Choose the duration signal from the value that opens the interval."
+      ]
+    ],
+    "choose": "Use `auditTime` for updates during ongoing activity. Choose `debounceTime` when each arrival must restart the wait, or `sampleTime` for a regular clock independent of input.",
+    "caseName": "Redraw a moving pointer",
+    "story": "Pointer positions a, b and c arrive at 2, 3 and 5 ms. Position d arrives at 8 ms. The pointer stream ends at 9 ms. Predict the redraws.",
+    "answer": "The first interval runs from 2 to 6 ms and delivers c at 6 ms. The next opens at 8 ms. It delivers d at 12 ms and then the result completes.",
+    "edge": "When the source completes during an active interval, `auditTime` waits for the timer. A downstream cancellation before that tick discards the stored value.",
+    "check": "When would `debounceTime(4)` deliver the final position?",
+    "solution": "At 9 ms. The last position d is still pending when the source completes, so the debounce operator releases it immediately.",
+    "refs": [
+      "auditTime",
+      "audit",
+      "debounceTime",
+      "sampleTime"
+    ],
+    "related": [
+      "T06",
+      "T07",
+      "T09"
+    ],
+    "builder": [
+      "auditTime"
+    ]
+  },
+  {
+    "id": "T09",
+    "title": "Sampling",
+    "goal": "I want the latest new reading at each clock tick.",
+    "common": "A control source determines the observation times. Each signal releases the most recent value received since the previous sample, if one exists.",
+    "varies": "Sample at regular intervals or use an external event. The data source can update many times between two observations.",
+    "members": [
+      [
+        "sampleTime(period)",
+        "Use periodic ticks measured from subscription."
+      ],
+      [
+        "sample(control$)",
+        "Sample whenever the control source emits a value."
+      ]
+    ],
+    "choose": "Choose `sample` to report only fresh arrivals. If every trigger needs the latest known value, even a previously used one, put `withLatestFrom` on the trigger stream.",
+    "caseName": "A dashboard with an idle interval",
+    "story": "Measurements arrive at 1, 3 and 10 ms. The dashboard checks every 4 ms. The sensor closes at 11 ms. What appears on screen?",
+    "answer": "At 4 ms the screen receives b. The 8 ms tick finds no new value. The result completes at 11 ms before the 12 ms tick can sample c.",
+    "edge": "Source completion discards an unsampled value. With `sample(control$)`, completion of the control alone neither samples nor completes the result.",
+    "check": "Would another b arriving at 6 ms appear at the 8 ms tick?",
+    "solution": "Yes. Sampling checks whether a new arrival occurred. It does not compare the contents of successive readings.",
+    "refs": [
+      "sampleTime",
+      "sample",
+      "withLatestFrom"
+    ],
+    "related": [
+      "T06",
+      "T08",
+      "C12"
+    ],
+    "builder": [
+      "sampleTime"
+    ]
+  },
+  {
+    "id": "T10",
+    "title": "Temporal batching",
+    "goal": "I want to collect events into arrays over fixed spans of time.",
+    "common": "Collect the values received during each open interval. Deliver an array when that batch closes, so downstream work can process the group together.",
+    "varies": "Choose how long each batch stays open, how often a new one starts and how many items can close a batch early.",
+    "members": [
+      [
+        "bufferTime(span)",
+        "Open a new batch as soon as the previous one closes."
+      ],
+      [
+        "bufferTime(span, step)",
+        "Start a new batch every step units. Batches may overlap or leave gaps."
+      ],
+      [
+        "buffer(interval(n))",
+        "Use a separate periodic control source to close each batch."
+      ]
+    ],
+    "choose": "Choose `bufferTime` when a consumer needs an array, for example to send a batch of readings. Choose `windowTime` to process each reading while its interval is open.",
+    "caseName": "Send readings in batches",
+    "story": "Events a and b arrive at 1 and 3 ms. Event c arrives at 9 ms. The source closes at 10 ms. What is sent in each 4 ms batch?",
+    "answer": "At 4 ms the batch contains [a, b]. At 8 ms it is empty. At 10 ms normal completion releases [c] and completes the result.",
+    "edge": "Unsubscription discards open batches. To release a partial batch on a stop signal, put `takeUntil` before the buffer so that it sees completion.",
+    "check": "How can the sender avoid sending empty arrays?",
+    "solution": "Apply `filter(batch => batch.length > 0)` after batching. The outputs at 4 and 10 ms remain.",
+    "refs": [
+      "bufferTime",
+      "buffer",
+      "interval",
+      "windowTime",
+      "takeUntil",
+      "filter"
+    ],
+    "related": [
+      "T11",
+      "V12"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T11",
+    "title": "Temporal segmentation",
+    "goal": "I want to process a live stream in separate time windows.",
+    "common": "A new window is itself an Observable. Subscribers to the window receive values while it is open and can run a separate computation inside it.",
+    "varies": "Choose the window span, opening frequency and computation inside each window. Windows may touch, overlap or leave gaps.",
+    "members": [
+      [
+        "windowTime(span)",
+        "Open adjacent live windows, starting at subscription."
+      ],
+      [
+        "windowTime(span, step)",
+        "Open a new live window every step units."
+      ],
+      [
+        "window(interval(n))",
+        "Use a periodic control signal to separate adjacent windows."
+      ]
+    ],
+    "choose": "Choose `windowTime` for a count, sum or running statistic per window. Subscribe as each window opens. Choose `bufferTime` if all values must arrive together as an array.",
+    "caseName": "Count traffic without storing every car",
+    "story": "Cars pass at 1, 3 and 9 ms. The counter stops at 10 ms. How many cars does the monitor report in each 4 ms window?",
+    "answer": "The counts are 2 at 4 ms, 0 at 8 ms and 1 at 10 ms. Closing a window releases its count. Source completion closes the last window and ends the result.",
+    "edge": "Each window is live. Delaying its subscription can lose earlier values. A `mergeMap` without a concurrency limit subscribes to each window on arrival.",
+    "check": "What would `scan(n => n + 1, 0)` inside each window reveal?",
+    "solution": "It emits 1 at 1 ms, 2 at 3 ms and 1 at 9 ms. Each window gets its own state and an empty window produces no running count.",
+    "refs": [
+      "windowTime",
+      "window",
+      "interval",
+      "mergeMap",
+      "count",
+      "bufferTime",
+      "scan"
+    ],
+    "related": [
+      "T10",
+      "V12"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T12",
+    "title": "Deadline detection",
+    "goal": "I want to react when the next expected reading is late.",
+    "common": "While the source remains open, monitor the wait for a value. If the allowed wait expires, unsubscribe from that source and signal an error or subscribe to a fallback.",
+    "varies": "Set the first deadline, the maximum gap between values or both. Choose what to do if a deadline expires.",
+    "members": [
+      [
+        "timeout({ first })",
+        "Watch only the initial wait. Accept a duration or an absolute date."
+      ],
+      [
+        "timeout({ each })",
+        "Watch every gap, including the initial wait unless first is set separately."
+      ],
+      [
+        "timeout({ each, with: f })",
+        "Switch to an Observable supplied by the fallback function when a wait expires."
+      ]
+    ],
+    "choose": "Use `timeout` to detect a missed deadline. To stop at a fixed time even while readings keep arriving, use `takeUntil(timer(...))`.",
+    "caseName": "A heartbeat goes missing",
+    "story": "The monitor receives a at 2 ms and expects b at 8 ms. It allows 4 ms per heartbeat. Will b arrive downstream?",
+    "answer": "The result emits a at 2 ms. The next deadline expires at 6 ms. The monitor disconnects the source, emits offline and completes at 6 ms. It never receives b.",
+    "edge": "Without a fallback, expiration produces a `TimeoutError`. A source that completes before the deadline ends the wait normally, even if it emitted nothing.",
+    "check": "What changes if only `first: 4` is specified?",
+    "solution": "The arrival at 2 ms satisfies the only deadline. The monitor receives b at 8 ms and completion at 9 ms.",
+    "refs": [
+      "timeout",
+      "of",
+      "takeUntil",
+      "timer"
+    ],
+    "related": [
+      "T14",
+      "C07"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T13",
+    "title": "Deferred admission",
+    "goal": "I want to discard warm-up readings, then accept live ones.",
+    "common": "Listen to the source immediately. Discard values until a control source emits its first signal. From then on, forward all subsequent values.",
+    "varies": "Use a timer when the warm-up length is known. Use an external readiness event when the duration depends on the operation.",
+    "members": [
+      [
+        "skipUntil(timer(wait))",
+        "Open the gate after the scheduled wait."
+      ],
+      [
+        "skipUntil(ready$)",
+        "Open the gate on the first readiness signal."
+      ]
+    ],
+    "choose": "Use `skipUntil` for a warm-up that must run now. Use `timer` followed by `concatMap` to defer the entire subscription. Use `delay` to retain early readings for later.",
+    "caseName": "Calibrate the probe",
+    "story": "A probe produces readings a, b, c and d at 1, 3, 5 and 7 ms. Calibration ends at 4 ms. Which measurements reach the display?",
+    "answer": "The probe starts at 0 ms. The display skips a and b, then receives c at 5 ms and d at 7 ms. The result completes at 8 ms.",
+    "edge": "If the control completes without a value, the gate stays closed. The source can still complete or error, and either terminal notification reaches the subscriber.",
+    "check": "Would `skip(2)` still work if an extra reading arrived at 2 ms?",
+    "solution": "No. A count of two would admit the third reading too early. The 4 ms timer rejects all three warm-up readings.",
+    "refs": [
+      "skipUntil",
+      "timer",
+      "concatMap",
+      "delay",
+      "skip"
+    ],
+    "related": [
+      "T04",
+      "T05"
+    ],
+    "builder": []
+  },
+  {
+    "id": "T14",
+    "title": "Time limitation",
+    "goal": "I want to end observation after a fixed duration.",
+    "common": "Accept values immediately. A stop signal ends the output with completion and closes its upstream subscription, even if more values were scheduled.",
+    "varies": "Use an elapsed duration, a scheduled date or an external stop event. Operator placement determines which upstream work ends.",
+    "members": [
+      [
+        "takeUntil(timer(span))",
+        "Stop after a fixed lifetime measured from subscription."
+      ],
+      [
+        "takeUntil(timer(date))",
+        "Stop at a specified date."
+      ],
+      [
+        "takeUntil(stop$)",
+        "Stop when another source first emits."
+      ]
+    ],
+    "choose": "Use `takeUntil(timer(...))` for a fixed observation period. Use `timeout` for a limit on inactivity. Neither policy requires the source to cooperate by completing.",
+    "caseName": "Close a capture session",
+    "story": "A recorder receives events at 1, 3, 5 and 7 ms. The capture session lasts 6 ms. What does a subscriber observe at the cutoff?",
+    "answer": "The recorder gets a at 1 ms, b at 3 ms and c at 5 ms. It receives completion at 6 ms. Its source subscription closes before d can arrive.",
+    "edge": "The stop source must emit. Completing without a value does nothing. A shared producer can continue serving other subscribers after this one disconnects.",
+    "check": "What if the consumer calls `unsubscribe()` at 4 ms instead?",
+    "solution": "Only a and b arrive. Direct unsubscription closes the connection and cancels its timer silently, so the consumer receives no completion.",
+    "refs": [
+      "takeUntil",
+      "timer",
+      "timeout"
+    ],
+    "related": [
+      "T12",
+      "C07"
+    ],
+    "builder": [
+      "takeUntil"
+    ]
+  },
+  {
+    "id": "C01",
+    "title": "Concurrent execution",
+    "goal": "I want independent requests to overlap and keep every response.",
+    "common": "A new Branch may start while earlier Branches remain active. Each can contribute values as they arrive. Concurrency means overlapping lifetimes and requires no parallel CPU threads.",
+    "varies": "The source can supply work descriptions or ready-made Branches. A concurrency limit controls how many subscriptions may overlap.",
+    "members": [
+      [
+        "mergeMap(project)",
+        "Create a Branch for each admitted input. By default there is no limit."
+      ],
+      [
+        "mergeAll()",
+        "Subscribe to incoming Branches and interleave their values."
+      ]
+    ],
+    "choose": "Use `mergeMap` when responses may arrive in any order. Use `merge` for a known list of sources and `concatMap` for ordered jobs.",
+    "caseName": "Two thumbnail requests",
+    "story": "A gallery requests a large thumbnail a, then a smaller one b two milliseconds later. Which thumbnail appears first?",
+    "answer": "B arrives at 3 ms, then A at 6 ms. Both requests started on arrival. The result waits for the last active Branch and completes at 7 ms.",
+    "edge": "An unhandled error in one Branch ends the result and unsubscribes the others. Handle failure inside each Branch if the other jobs should continue.",
+    "check": "What changes if the second thumbnail must wait for the first to finish?",
+    "solution": "With `concatMap`, B starts at 7 ms and arrives at 8 ms. The output order becomes A, B.",
+    "refs": [
+      "mergeMap",
+      "mergeAll"
+    ],
+    "related": [
+      "C02",
+      "C03",
+      "C04",
+      "C05"
+    ],
+    "builder": [
+      "mergeMap"
+    ]
+  },
+  {
+    "id": "C02",
+    "title": "Concurrency limitation",
+    "goal": "I want at most two active uploads and a queue for the rest.",
+    "common": "A positive integer limit caps active Branch subscriptions. Excess inputs wait in arrival order until a Branch completes and frees a place.",
+    "varies": "Choose the maximum number of active Branches and decide whether to create each Branch on admission or receive it from upstream.",
+    "members": [
+      [
+        "mergeMap(project, n)",
+        "Queue input values. Call the projection when a place opens."
+      ],
+      [
+        "mergeAll(n)",
+        "Queue Branches already supplied by the source. Subscribe as places open."
+      ],
+      [
+        "concatMap(project)",
+        "Set the effective limit to one and preserve job order."
+      ]
+    ],
+    "choose": "Use `mergeMap` with a limit when jobs should start only on admission. Choose exclusion to discard busy arrivals.",
+    "caseName": "Two upload slots",
+    "story": "Three files arrive at 0, 1 and 2 ms. Each sends a receipt four milliseconds after starting and completes one millisecond later. When can file c start?",
+    "answer": "Receipts arrive for a at 4 ms, b at 5 ms and c at 9 ms. File c starts when a completes at 5 ms. The result completes at 10 ms.",
+    "edge": "The limit caps active subscriptions. The queue can still grow without bound. Work started eagerly before admission can also exceed the intended resource limit.",
+    "check": "If capacity rises to three, when does c send its receipt?",
+    "solution": "At 6 ms. With a free place at 2 ms, c starts immediately and needs four milliseconds.",
+    "refs": [
+      "mergeMap",
+      "mergeAll",
+      "concatMap"
+    ],
+    "related": [
+      "C01",
+      "C03",
+      "C05"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C03",
+    "title": "Sequential execution",
+    "goal": "I want every edit saved in the order it arrived.",
+    "common": "Each input requests a job. One Branch runs at a time. New inputs wait in arrival order, and completion of the active Branch releases the next job.",
+    "varies": "Some workflows receive data to turn into work. Others already receive an Observable for each job. The queue can grow in both cases.",
+    "members": [
+      [
+        "concatMap(project)",
+        "Turn the next queued value into a Branch when the current one completes."
+      ],
+      [
+        "concatAll()",
+        "Subscribe to queued Branches one at a time."
+      ],
+      [
+        "mergeMap(project, 1)",
+        "Express the same single-job rule with an explicit concurrency limit."
+      ]
+    ],
+    "choose": "Use `concatMap` when later edits depend on earlier saves. Use `concat` when the whole sequence of sources is known in advance.",
+    "caseName": "An early receipt",
+    "story": "A save reports receipt after 1 ms but needs 5 ms to finish. A second edit arrives after the receipt. Does that receipt release the queue?",
+    "answer": "The receipts arrive at 1 ms and 6 ms. The second save starts when the first completes at 5 ms. The result completes at 10 ms, after both jobs finish.",
+    "edge": "A Branch that never completes stalls the queue even if it keeps sending values. Closing the downstream subscription releases the active Branch and drops queued work.",
+    "check": "If the second edit moves to 7 ms and the input closes at 8 ms, when does the second save finish?",
+    "solution": "The first save has finished. The new job starts at 7 ms, sends its receipt at 8 ms and finishes at 12 ms.",
+    "refs": [
+      "concatMap",
+      "concatAll",
+      "mergeMap"
+    ],
+    "related": [
+      "C01",
+      "C04",
+      "C05",
+      "C09"
+    ],
+    "builder": [
+      "concatMap"
+    ]
+  },
+  {
+    "id": "C04",
+    "title": "Switching",
+    "goal": "I want only the newest search to keep delivering results.",
+    "common": "A new input closes the current Branch subscription and replaces it with a new one. Values delivered before the switch remain part of the observed history.",
+    "varies": "The source may supply a query or a Branch directly. Where you filter or delay queries determines which arrivals can trigger replacement.",
+    "members": [
+      [
+        "switchMap(project)",
+        "Use each admitted input to replace the active Branch."
+      ],
+      [
+        "switchAll()",
+        "Switch directly to each incoming Branch."
+      ]
+    ],
+    "choose": "Use `switchMap` for a search where new text makes the previous answer obsolete. Use `concatMap` for writes that must all finish. Add `debounceTime` to wait for a pause before starting a request.",
+    "caseName": "A search with two responses",
+    "story": "Each search sends a preview after 1 ms and a full result after 5 ms. Query b arrives at 2 ms. Which parts of search a can the viewer still see?",
+    "answer": "The viewer sees a at 1 ms, b at 3 ms and B at 7 ms. The switch at 2 ms prevents A from reaching the viewer. The last Branch completes at 8 ms and so does the result.",
+    "edge": "Unsubscribing stops delivery through that Branch. Underlying work stops only if its teardown cancels it. A shared producer may still serve other subscribers.",
+    "check": "Why does the second full result arrive after the query source completes at 3 ms?",
+    "solution": "Normal source completion leaves the current Branch active until it finishes. A new query or downstream cancellation would close it earlier.",
+    "refs": [
+      "switchMap",
+      "switchAll"
+    ],
+    "related": [
+      "C01",
+      "C03",
+      "C05",
+      "T06"
+    ],
+    "builder": [
+      "switchMap"
+    ]
+  },
+  {
+    "id": "C05",
+    "title": "Exclusion",
+    "goal": "I want to ignore repeated submissions while one is in progress.",
+    "common": "The first input while idle starts a Branch. Further inputs during its lifetime are discarded. The next input after completion can start another Branch.",
+    "varies": "You can test availability before creating the Branch or receive ready-made Branches and decide which ones to subscribe to.",
+    "members": [
+      [
+        "exhaustMap(project)",
+        "Call the projection only for inputs that arrive while idle."
+      ],
+      [
+        "exhaustAll()",
+        "Subscribe to a new Branch only while idle. Drop competing Branches."
+      ]
+    ],
+    "choose": "Use `exhaustMap` when finishing a job determines when to accept another request. Use `throttleTime` for a fixed cooldown after a click.",
+    "caseName": "The submit button",
+    "story": "Clicks a, b and c arrive at 0, 2 and 6 ms. A submission needs 4 ms to finish. Will b be retried automatically when a completes?",
+    "answer": "Receipts arrive for a at 3 ms and c at 9 ms. Click b was discarded during a, so it never starts a job. The result completes at 10 ms.",
+    "edge": "A Branch that never completes keeps the gate closed. Even a successful response does not reopen it until the Branch completes.",
+    "check": "Which operator preserves b while still allowing only one active submission?",
+    "solution": "Use `concatMap`. It queues b at 2 ms, starts it at 4 ms and queues c until 8 ms.",
+    "refs": [
+      "exhaustMap",
+      "exhaustAll"
+    ],
+    "related": [
+      "C01",
+      "C03",
+      "C04",
+      "T07"
+    ],
+    "builder": [
+      "exhaustMap"
+    ]
+  },
+  {
+    "id": "C06",
+    "title": "Competition",
+    "goal": "I want to follow the first of several feeds to respond.",
+    "common": "When a source supplies the first value, RxJS follows that source and disconnects its competitors. Only the winning source can contribute further values.",
+    "varies": "Candidates may be supplied together or added to a pipeline. Decide whether the first response is sufficient or the winning feed should remain connected.",
+    "members": [
+      [
+        "race(a$, b$)",
+        "Start a contest between supplied sources."
+      ],
+      [
+        "raceWith(b$)",
+        "Make the pipeline source compete with another source."
+      ],
+      [
+        "race(a$, b$) + take(1)",
+        "Stop after the first value from the winning source."
+      ]
+    ],
+    "choose": "Use `race` when one response determines the feed to follow. Use `merge` to retain every feed. For the first successful result, decide how to handle empty or failed candidates.",
+    "caseName": "Two train feeds",
+    "story": "Two mirrors report departures for the same station. The backup sends its first update sooner. Does the primary get another chance?",
+    "answer": "The backup wins with x at 2 ms, sends y at 5 ms and completes at 8 ms. The primary subscription closes at 2 ms, before its first update.",
+    "edge": "An error or empty completion before any value ends the race immediately. A synchronous first candidate can even end the contest before later candidates are subscribed.",
+    "check": "What happens if the primary completes empty at 1 ms?",
+    "solution": "The result completes at 1 ms with no value. The backup is disconnected before x can arrive.",
+    "refs": [
+      "race",
+      "raceWith",
+      "take"
+    ],
+    "related": [
+      "C08",
+      "C13"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C07",
+    "title": "Cancellation",
+    "goal": "I want all activity for a view to stop when the view closes.",
+    "common": "Cancellation releases a subscription before the work would otherwise finish. The placement of the cancellation rule determines which subscriptions it owns.",
+    "varies": "An external signal may finish a whole workflow, stop a single Branch, or leave the consumer to close its own subscription explicitly.",
+    "members": [
+      [
+        "takeUntil(stop$)",
+        "A stop value completes the output and releases the upstream subscription."
+      ],
+      [
+        "switchMap + takeUntil",
+        "Place the stop rule after switching to include the active Branch."
+      ],
+      [
+        "subscription.unsubscribe()",
+        "The consumer closes its subscription silently. This is an API method."
+      ]
+    ],
+    "choose": "Put `takeUntil` after flattening to stop all current work. Put it inside the projection to stop only that job while allowing later jobs.",
+    "caseName": "Closing a route",
+    "story": "A route opens a feed at 1 ms. The user leaves at 4 ms. The feed has a second reading due at 6 ms. Will the old view receive it?",
+    "answer": "The view receives p at 2 ms. At 4 ms the stop signal completes the output and releases both subscriptions to the route and its feed. No q arrives.",
+    "edge": "A notifier that completes without a value does not trigger `takeUntil`. A notifier error reaches the result as an error. Other subscribers can keep a shared source alive.",
+    "check": "What if you place `takeUntil(leave$)` immediately before `switchMap`?",
+    "solution": "The input to `switchMap` completes at 4 ms, but the active feed continues. The view receives q at 6 ms and completion at 7 ms.",
+    "refs": [
+      "takeUntil",
+      "switchMap",
+      "timer"
+    ],
+    "related": [
+      "T14",
+      "C04"
+    ],
+    "builder": [
+      "takeUntil"
+    ]
+  },
+  {
+    "id": "C08",
+    "title": "Merging",
+    "goal": "I want one stream of actions from several independent controls.",
+    "common": "Each connected source can contribute a value independently. The output forwards each value on arrival without waiting for a partner or building a tuple.",
+    "varies": "You can supply all sources together or extend a pipeline. A subscription limit can delay connection to later sources.",
+    "members": [
+      [
+        "merge(a$, b$)",
+        "Combine supplied sources into one stream of individual values."
+      ],
+      [
+        "mergeWith(b$)",
+        "Add another source to a pipeline and forward values from both."
+      ],
+      [
+        "merge(a$, b$, 1)",
+        "Connect to one source at a time, in the order supplied."
+      ]
+    ],
+    "choose": "Use `merge` for independent actions, `mergeMap` for jobs created from new inputs and `combineLatest` for a result that depends on all inputs.",
+    "caseName": "Keyboard and pointer",
+    "story": "A keyboard shortcut and a pointer button both advance a slide. Does the presentation need to wait for the first pointer event?",
+    "answer": "The presentation receives k at 1 ms, t at 3 ms and k at 5 ms. The last source finishes at 8 ms, so the result completes then.",
+    "edge": "An unhandled error on either input stops both subscriptions. If downstream needs the origin, label each action before merging.",
+    "check": "What changes if the pointer source stays open forever after t?",
+    "solution": "All three actions still arrive. The merged result stays open because one source remains connected.",
+    "refs": [
+      "merge",
+      "mergeWith"
+    ],
+    "related": [
+      "C01",
+      "C09",
+      "C11"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C09",
+    "title": "Sequencing",
+    "goal": "I want to play a planned series of sources in order.",
+    "common": "The subscriber connects to the first source. Each normal completion starts the next subscription. The resulting sequence preserves source order and the order within each source.",
+    "varies": "The sources can be supplied as a list or appended to an existing sequence. A later source may start on subscription or already be live.",
+    "members": [
+      [
+        "concat(a$, b$)",
+        "Subscribe to the supplied sources from left to right."
+      ],
+      [
+        "concatWith(b$)",
+        "Append the next source after the pipeline source completes."
+      ]
+    ],
+    "choose": "Use `concat` for planned stages such as a saved snapshot followed by live updates. Use `concatMap` to queue work created by incoming values.",
+    "caseName": "A snapshot before live updates",
+    "story": "A cached reading takes 3 ms to load and close. A live sensor publishes at 2 and 5 ms. Which sensor readings will reach the display?",
+    "answer": "The display receives c at 1 ms and y at 5 ms. The live subscription starts at 3 ms, too late for x. The display stream completes at 7 ms.",
+    "edge": "A source that stays open blocks all following subscriptions. A live source can lose events before its turn unless it supports replay.",
+    "check": "What if the second source uses the same diagram but is cold?",
+    "solution": "Its clock starts on subscription at 3 ms. Then x arrives at 5 ms, y at 8 ms and completion at 10 ms.",
+    "refs": [
+      "concat",
+      "concatWith"
+    ],
+    "related": [
+      "C03",
+      "C08"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C10",
+    "title": "Positional synchronization",
+    "goal": "I want the first item from each source together, then the second.",
+    "common": "Each output takes the next unused value from every input. The first values form one tuple, the second values form another, and so on.",
+    "varies": "The number and speed of inputs determine how many values have to wait. Matching depends on position, regardless of timestamps or business keys.",
+    "members": [
+      [
+        "zip(a$, b$)",
+        "Match the supplied inputs by emission index."
+      ],
+      [
+        "zipWith(b$)",
+        "Match the pipeline source with additional inputs by index."
+      ]
+    ],
+    "choose": "Use `zip` when positions correspond. Choose `combineLatest` for the latest values. Records arriving out of order need explicit key matching.",
+    "caseName": "Labels and scanned boxes",
+    "story": "The printer supplies labels a, b and c in order. The scanner records only two boxes x and y. What happens to the extra label?",
+    "answer": "Pairs [a, x] and [b, y] arrive at 4 and 6 ms. When boxes complete at 7 ms, no further pair is possible. The result completes and c is left unused.",
+    "edge": "A completed source can still supply buffered values. Once its buffer empties, the result completes. A fast source can accumulate a large backlog while waiting.",
+    "check": "If labels complete at 5 ms after a, b and c, can b still pair with y?",
+    "solution": "Yes. The queue retains b until y arrives at 6 ms. The unused c keeps another pairing possible until the boxes finish.",
+    "refs": [
+      "zip",
+      "zipWith"
+    ],
+    "related": [
+      "V10",
+      "C11",
+      "C13"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C11",
+    "title": "Latest-value combination",
+    "goal": "I want a current total whenever the price or quantity changes.",
+    "common": "After every input has supplied a value, an update from any input emits a fresh combination using the latest known value from each source.",
+    "varies": "Choose named fields or positions for the result. An explicit initial value lets an input contribute before its first live update.",
+    "members": [
+      [
+        "combineLatest([a$, b$])",
+        "Emit a tuple in source order whenever an input updates after all are ready."
+      ],
+      [
+        "combineLatest({ a$, b$ })",
+        "Keep the same timing rule and use named fields."
+      ],
+      [
+        "combineLatestWith(b$)",
+        "Extend the pipeline source with other inputs."
+      ]
+    ],
+    "choose": "Choose `combineLatest` when a display should refresh on any change. Choose `withLatestFrom` to let one input alone trigger the action.",
+    "caseName": "A changing order total",
+    "story": "The quantity changes from 2 to 3. The price changes from 5 to 7. The first quantity arrives before the first price. When is a total available?",
+    "answer": "The first price makes the total 10 at 3 ms. A new quantity produces 15 at 5 ms and a price change produces 21 at 6 ms. The result completes with the last input at 8 ms.",
+    "edge": "After emitting, a completed input can still supply its last value. If any input never provides a value, no combination can be emitted.",
+    "check": "What total would appear at 1 ms if the price started with a default of 4?",
+    "solution": "The display would show 8. Supplying a default price with `startWith(4)` makes the first quantity sufficient to compute a total.",
+    "refs": [
+      "combineLatest",
+      "combineLatestWith",
+      "startWith"
+    ],
+    "related": [
+      "C10",
+      "C12",
+      "C13"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C12",
+    "title": "Snapshotting",
+    "goal": "I want a click to capture the latest settings at that moment.",
+    "common": "One designated source triggers each output. Other sources supply context. Their updates change the stored values without triggering an output themselves.",
+    "varies": "Choose which event triggers the snapshot, which values provide context and whether a default is valid before the first update.",
+    "members": [
+      [
+        "withLatestFrom(state$)",
+        "Emit the trigger value together with the most recent state."
+      ],
+      [
+        "withLatestFrom(a$, b$)",
+        "Wait for context from both inputs before accepting a trigger."
+      ]
+    ],
+    "choose": "Choose `withLatestFrom` when a command needs the current state. Choose `combineLatest` when a state change alone should update the display.",
+    "caseName": "Printing a shipping label",
+    "story": "The operator presses print three times. The printer receives a format only after the first press. Does it save that early command for later?",
+    "answer": "The first press is dropped. The printer receives [q, x] at 5 ms and [r, y] at 8 ms. The result completes with the trigger at 9 ms.",
+    "edge": "A context source that completes after a value leaves that value available. If it completes empty, no trigger can produce a complete snapshot.",
+    "check": "Would changing the format at 6 ms trigger another print with `combineLatest`?",
+    "solution": "Yes. Once both inputs have emitted, a format update alone would produce [q, y]. That is why the trigger matters.",
+    "refs": [
+      "withLatestFrom",
+      "combineLatest"
+    ],
+    "related": [
+      "C11",
+      "T09"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C13",
+    "title": "Completion synchronization",
+    "goal": "I want a single report after all required sources have finished.",
+    "common": "For a nonempty collection, each source must produce at least one value and complete successfully. The result then emits one combination of the final values and completes.",
+    "varies": "Supply an array to preserve positions or an object to name the results. Decide how each input should handle an empty result, an error or a long wait.",
+    "members": [
+      [
+        "forkJoin([a$, b$])",
+        "Collect one final value per input in array order."
+      ],
+      [
+        "forkJoin({ a$, b$ })",
+        "Collect the final values under the supplied property names."
+      ]
+    ],
+    "choose": "Use `forkJoin` for a single final answer, `combineLatest` for intermediate updates and `zip` to pair corresponding items.",
+    "caseName": "Closing the sales report",
+    "story": "Sales sends two estimates. The returns feed sends one value and remains open for three more milliseconds. When can the final report appear?",
+    "answer": "At 8 ms the report emits [b, x] and immediately completes. Both values were known by 5 ms, but the returns source had not yet finished.",
+    "edge": "In RxJS 7.8.2 an input that completes empty ends the join without a value. An unhandled error ends the join and releases other subscriptions.",
+    "check": "What if the returns source sends x but remains open forever?",
+    "solution": "The report never appears. The join has no evidence that x is the final value, so it keeps waiting.",
+    "refs": [
+      "forkJoin"
+    ],
+    "related": [
+      "C10",
+      "C11"
+    ],
+    "builder": []
+  },
+  {
+    "id": "C14",
+    "title": "Flattening",
+    "goal": "I want values from the Observables my source sends me.",
+    "common": "The outer source supplies Branches. A flattening operator manages their subscriptions and exposes values from accepted Branches in a single output stream.",
+    "varies": "When a new Branch arrives during active work, the policy decides whether to allow overlap, queue the arrival, replace the active Branch or ignore the arrival.",
+    "members": [
+      [
+        "mergeAll()",
+        "Allow Branches to overlap and forward their values on arrival."
+      ],
+      [
+        "concatAll()",
+        "Queue each incoming Branch until earlier Branches complete."
+      ],
+      [
+        "switchAll()",
+        "Replace the active subscription with the latest Branch."
+      ],
+      [
+        "exhaustAll()",
+        "Ignore new Branches while one remains active."
+      ]
+    ],
+    "choose": "Use an `All` operator when the input already contains Branches. Use its `Map` counterpart when an input value should create a Branch under the same policy.",
+    "caseName": "Two audio previews",
+    "story": "A selection stream carries preview Observables. The first preview sends a and later b. A second selection arrives between them. Which values survive a switch?",
+    "answer": "The listener gets a at 1 ms. The selection at 2 ms closes the first preview. The new preview sends x at 4 ms and completes at 5 ms, ending the result.",
+    "edge": "Construction and subscription can happen at different times. An ignored Branch may already exist. Use lazy producers when starting work depends on admission.",
+    "check": "Which policy preserves a, b and x in that order?",
+    "solution": "`concatAll()` starts the second preview at 6 ms. It delivers x at 8 ms after a and b, then completes at 9 ms.",
+    "refs": [
+      "mergeAll",
+      "concatAll",
+      "switchAll",
+      "exhaustAll",
+      "mergeMap",
+      "concatMap",
+      "switchMap",
+      "exhaustMap"
+    ],
+    "related": [
+      "C01",
+      "C03",
+      "C04",
+      "C05"
+    ],
+    "builder": [
+      "mergeMap",
+      "concatMap",
+      "switchMap",
+      "exhaustMap"
+    ]
+  },
+  {
+    "id": "C15",
+    "title": "Multicasting",
+    "goal": "I want two views to share a single upstream connection.",
+    "common": "Overlapping consumers can observe one upstream subscription. Each consumer has its own downstream subscription and can leave independently.",
+    "varies": "Decide what late consumers receive, when to disconnect the producer and whether completion or failure resets the shared state.",
+    "members": [
+      [
+        "share()",
+        "By default, forward live values and reset when all leave, on error or on completion."
+      ],
+      [
+        "shareReplay(config)",
+        "Replay buffered values to late consumers and specify reference counting."
+      ],
+      [
+        "connect(selector)",
+        "Share the source among consumers created within one selector execution."
+      ]
+    ],
+    "choose": "Use `share()` for live actions. For state, place `shareReplay` after `scan` so both views use one accumulator. Set a buffer size and choose the lifetime explicitly.",
+    "caseName": "A dashboard opens a second view",
+    "story": "View A joins at 0 ms. View B joins at 3 ms, after the first sensor update. The display logs both views with their own prefix. What does B see first?",
+    "answer": "The log shows Ax at 1 ms, Bx immediately on joining at 3 ms, then Ay and By at 5 ms. Both views share the source until it completes at 7 ms.",
+    "edge": "With this configuration, losing all subscribers before completion disconnects the source. A successful completion leaves the last value cached for late subscribers.",
+    "check": "What changes if you replace `shareReplay` with `share()`?",
+    "solution": "Both views still share the live source. B receives only By at 5 ms because `share()` has no replay buffer by default.",
+    "refs": [
+      "share",
+      "shareReplay",
+      "connect"
+    ],
+    "related": [
+      "V04",
+      "C08"
+    ],
+    "builder": []
+  }
+]
