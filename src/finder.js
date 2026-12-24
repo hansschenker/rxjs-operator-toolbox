@@ -110,6 +110,9 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
           <h2>Which operator fits?</h2><p>${inline(c.choose)}</p>
           <dl>${c.members.map(([s,desc])=>`<div><dt><code>${esc(s)}</code></dt><dd>${inline(desc)}</dd></div>`).join('')}</dl>
           ${stageActions(c)}
+          ${draft()===null && ['C12','C15','T09'].includes(id) ? `<div class="if-stages"><h3>FRP Combinators</h3>
+            <a href="#frp/${id==='C15'?'hold':'snapshot'}">${id==='C15'?'Connect a late display with hold':'Compare snapshot and sample'}</a> · <a href="#frp/ballPosition">Try the ball</a>
+          </div>` : ''}
         </section>
         <aside class="if-notes">
           <section class="panel">

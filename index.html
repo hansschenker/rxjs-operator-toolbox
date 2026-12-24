@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RxJS Operator Toolbox</title>
-<meta name="description" content="Find an operator by intention across 42 use cases. Run RxJS 7.8.2 examples, build a pipeline or try web animations.">
+<meta name="description" content="Find an operator by intention across 42 use cases. Run RxJS 7.8.2 examples, build a pipeline, explore FRP Combinators or try web animations.">
 <style>*{box-sizing:border-box}
 :root{--ink:#1a2133;--muted:#5c677d;--line:#dde2eb;--sheet:#f5f7fb;--pink:#bd145a;--rose:#fff0f6;--blue:#315cc4;--sea:#0b7b71;--purple:#6842af;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--header:76px}
 html,body{margin:0;color:var(--ink);background:var(--sheet);font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
@@ -340,6 +340,43 @@ dialog .error,#invalid{color:#ad1343}
   nav button,.if-filters button{font-size:.76rem}
   .if-run .plain .ic{display:none}
   .if-choices,.if-notes section,.if-case,.if-lab>details{padding:14px}
+}
+
+.frp-panel .panelpad{padding-top:14px}
+.frp-pipe{font-size:.93rem;font-weight:600;overflow-wrap:anywhere;color:var(--purple)}
+.frp-field{position:relative;isolation:isolate;height:clamp(190px,26vh,290px);overflow:hidden;margin:12px 0 18px;cursor:crosshair;user-select:none;touch-action:manipulation;border:1px solid #dce3f1;border-radius:12px;background:radial-gradient(#d6ddeb 1px,transparent 1px) center/18px 18px,#f7f9fe}
+.frp-mark,.frp-pointer,.frp-ball{position:absolute;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
+.frp-mark{width:32px;height:32px;border:1.5px dashed #8f9cb8;background:#fff9;color:var(--muted);font:600 .81rem/30px var(--mono);text-align:center}
+.frp-mark:first-child{width:48px;border-radius:18px}
+.frp-pointer{width:40px;height:40px;border:2px solid var(--sea);background:#00af9920;box-shadow:0 0 0 3px #fff9}
+.frp-ball{width:30px;height:30px;font:700 .8rem/30px var(--mono);color:white;text-align:center;text-shadow:0 1px 2px #78083a;background:radial-gradient(circle at 33% 24%,#ff91b6 0%,#de206e 38%,#a81153 75%);box-shadow:0 4px 7px #7c12312d,0 0 0 2px white}
+.frp-ball.frp-home{width:50px;border-radius:18px}
+.frp-pointer.frp-home{width:60px;border-radius:22px}
+.frp-controls .settings{gap:6px}
+.frp-controls .settings span{font-size:.88rem;color:var(--muted);margin-right:3px}
+.frp-controls .solid{min-width:82px}
+.frp-stats{display:grid;grid-template-columns:repeat(3,1fr);background:#fbfcff;border-top:1px solid var(--line)}
+.frp-stats>div{padding:13px 22px;min-width:0}
+.frp-stats>div+div{border-left:1px solid var(--line)}
+.frp-stats span{display:block;font-size:.83rem;color:var(--muted)}
+.frp-stats strong{display:block;font:600 1.13rem/1.5 var(--mono);color:var(--sea);overflow-wrap:anywhere}
+.frp-stats>div:nth-child(2) strong{color:var(--pink)}
+.frp-stats>div:nth-child(3) strong{color:var(--purple)}
+.frp-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border-top:1px solid var(--line);padding:12px 22px;font-size:.88rem}
+#frpCount{color:var(--muted);font:500 .8rem/1.45 var(--mono);white-space:pre-wrap}
+@media(max-width:620px){
+ .frp-stats>div{padding:10px}
+ .frp-stats strong{font-size:.94rem}
+ .frp-foot{padding:10px 13px}
+ .frp-controls .solid{min-width:64px}
+ .frp-pipe{font-size:.85rem}
+ .frp-panel .panelpad>.bar:first-child{gap:2px;flex-wrap:nowrap}
+ .frp-field{height:175px;margin:10px 0 12px}
+ .frp-controls .settings{gap:4px}
+ .frp-controls .settings button{padding:8px 10px}
+ .frp-panel .hint{margin-top:8px}
+ #frpReset{padding:6px}
+ #frpReset svg{display:none}
 }
 </style>
 </head>
@@ -1146,6 +1183,189 @@ function findIntentions(classes, query = '', dimension = '') {
     c.members.some(([s]) => names(s).some(name => name.startsWith(key)))))
 }
 
+const frpTools=((exports,require)=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ballPosition = exports.hold = exports.snapshot = void 0;
+const rxjs_1 = require("rxjs");
+/** Read the latest report at each trigger. Ignore triggers until the first report. */
+const snapshot = (value$) => trigger$ => trigger$.pipe((0, rxjs_1.withLatestFrom)(value$), (0, rxjs_1.map)(([, value]) => value));
+exports.snapshot = snapshot;
+/** Share one current value, starting over if the last observer leaves before completion. */
+const hold = (initial) => events$ => events$.pipe((0, rxjs_1.startWith)(initial), (0, rxjs_1.shareReplay)({ bufferSize: 1, refCount: true }));
+exports.hold = hold;
+/** The pointer supplies the position. Only a click selects it. */
+const ballPosition = (mousePosition$, mouseClick$, home) => mouseClick$.pipe((0, exports.snapshot)(mousePosition$), (0, exports.hold)(home));
+exports.ballPosition = ballPosition;
+
+return exports
+})({},id=>id==='rxjs/testing'?rxjs.testing:rxjs)
+const frpDownload="import {\n  map, shareReplay, startWith, withLatestFrom,\n  type MonoTypeOperatorFunction, type Observable, type OperatorFunction\n} from 'rxjs'\n\n/** Read the latest report at each trigger. Ignore triggers until the first report. */\nexport const snapshot = <V>(value$: Observable<V>): OperatorFunction<unknown, V> =>\n  trigger$ => trigger$.pipe(\n    withLatestFrom(value$),\n    map(([, value]) => value)\n  )\n\n/** Share one current value, starting over if the last observer leaves before completion. */\nexport const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>\n  events$ => events$.pipe(\n    startWith(initial),\n    shareReplay({ bufferSize: 1, refCount: true })\n  )\n\nexport type Position = Readonly<{ x: number, y: number }>\n\n/** The pointer supplies the position. Only a click selects it. */\nexport const ballPosition = (\n  mousePosition$: Observable<Position>,\n  mouseClick$: Observable<unknown>,\n  home: Position\n): Observable<Position> =>\n  mouseClick$.pipe(\n    snapshot(mousePosition$),\n    hold(home)\n  )\n\nimport { Subject, sample } from 'rxjs'\n\n// A scripted mouse makes the order of reports and clicks reproducible.\nconst mousePosition$ = new Subject<Position>()\nconst mouseClick$ = new Subject<void>()\nconst home = { x: 50, y: 50 }\nconst a = { x: 20, y: 30 }\nconst b = { x: 78, y: 25 }\n\nconst ball$ = ballPosition(mousePosition$, mouseClick$, home)\nconst first = ball$.subscribe(p => console.log('First display', p))\nconst selections = mouseClick$.pipe(snapshot(mousePosition$))\n  .subscribe(p => console.log('snapshot', p))\nconst samples = mousePosition$.pipe(sample(mouseClick$))\n  .subscribe(p => console.log('sample', p))\n\nmouseClick$.next()       // No position yet. The ball stays at Home.\nmousePosition$.next(a)\nmouseClick$.next()       // Both snapshot and sample emit A.\nmouseClick$.next()       // Only snapshot emits A again.\nmousePosition$.next(b)   // The ball stays at A.\nconst late = ball$.subscribe(p => console.log('Second display', p)) // A\nmouseClick$.next()       // Both displays now receive B.\n\nlate.unsubscribe()\nfirst.unsubscribe()\nselections.unsubscribe()\nsamples.unsubscribe()\n"
+// Namespaced IDs keep local numeric tools named "hold" or "snapshot" available.
+const frpEntries = [
+  ['snapshot', 'Read on every trigger', 'Choose a position, then click twice without moving. Compare snapshot with sample.', 'withLatestFrom selection'],
+  ['hold', 'Remember the latest value', 'Send a position, then connect another display. Both displays share the same remembered value.', 'startWith shareReplay late subscriber replay'],
+  ['ballPosition', 'Place the ball on click', 'Move the pointer to aim. Click to place the ball. Move again and connect a second display before the next click.', 'snapshot hold mouse position click']
+].map(([name, title, why, keywords]) => ({
+  id: 'frp/' + name, name, group: 'FRP Combinators', frp: true, title, why, keywords
+}))
+
+function frpHeading(t) {
+  const others = frpEntries.filter(entry => entry !== t)
+  $('current').innerHTML = `<div class="row eyebrow">${icon('branch')}FRP Combinators</div>
+    <div class="bar titlebar"><div class="row headname"><h1>${t.name}<em>()</em></h1>${star(t)}</div>
+    <div class="settings">${others.map(entry => `<button class="light" data-select="${entry.id}">${entry.name}()</button>`).join('')}</div></div>
+    <p class="desc">${t.why}</p>`
+}
+
+function frpExplanation() {
+  return `<div class="explain panelpad">
+    <section><h3>snapshot · What did the click select?</h3>
+    <p><code>withLatestFrom</code> waits for a position. Each later click reads that position again, even without movement. <code>sample</code> needs a fresh report between clicks. A click before the first report selects nothing. The click source controls snapshot’s completion.</p></section>
+    <section><h3>hold · What can a new display see?</h3>
+    <p><code>startWith</code> gives the first display Home. <code>shareReplay</code> gives a later display the latest selection immediately. The first display stays connected until you reset or leave. Disconnecting the last display clears this live session. Successful completion would retain the last value.</p></section>
+    <section><h3>Try the ball</h3><p>Choose A, click, then choose B. Connect display 2. It receives A because the pointer has moved but no click has selected B yet. A click on the field reports its location if needed before selecting it. The Click button sends just the trigger.</p></section>
+    <p>Explore <a href="#intentions/C12">Snapshotting</a>, <a href="#intentions/T09">Sampling</a> and <a href="#intentions/C15">Multicasting</a>. The TypeScript download includes both combinators and a reproducible ball example.</p>
+  </div>`
+}
+
+function frpView() {
+  stop()
+  const { Subject, Subscription, fromEvent, sample } = rxjs
+  const { snapshot, hold, ballPosition } = frpTools
+  const isSnapshot = selected.name === 'snapshot'
+  const isHold = selected.name === 'hold'
+  const points = { Home: {x:50,y:50}, A: {x:20,y:30}, B: {x:78,y:25}, C: {x:64,y:76} }
+  const same = (a,b) => a?.x === b.x && a?.y === b.y
+  const label = p => Object.keys(points).find(k => same(points[k], p)) || `(${p.x}, ${p.y})`
+  const place = (el,p) => {
+    el.style.left = p.x + '%'
+    el.style.top = p.y + '%'
+    el.hidden = false
+  }
+  const expression = isSnapshot ? 'click$.pipe(snapshot(position$))' :
+    isHold ? 'positions$.pipe(hold(home))' : 'click$.pipe(snapshot(position$), hold(home))'
+  const guidance = isSnapshot ? 'Try A → Click → Click. A dash means no emission on that click.' :
+    isHold ? 'Send A, connect display 2, then send B. Count the deliveries to each display.' :
+    'Try A → Click → B → Connect display 2. Which position did the new display receive?'
+  $('bench').innerHTML = `<section class="panel frp-panel">
+    <div class="panelpad">
+      <div class="bar"><code class="frp-pipe">${expression}</code>${action('frpReset','reset','Reset','plain')}</div>
+      <div class="frp-field" id="frpField" aria-label="Position field. Use the controls below or click the field.">
+        ${Object.entries(points).map(([name,p])=>`<span class="frp-mark" style="left:${p.x}%;top:${p.y}%">${name}</span>`).join('')}
+        <span class="frp-pointer" id="frpPointer" hidden></span>
+        <span class="frp-ball" id="frpBall" aria-hidden="true" hidden></span>
+      </div>
+      <div class="bar frp-controls">
+        <div class="settings"><span>${isHold?'Send':'Move to'}</span>
+        ${['A','B','C'].map(name=>`<button class="light" id="frp${name}" aria-label="${isHold?'Send':'Move to'} ${name}">${name}</button>`).join('')}
+        ${isHold?'':action('frpClick','','Click','solid')}</div>
+        ${isSnapshot?'':action('frpJoin','','Connect display 2','soft','aria-pressed="false"')}
+      </div>
+      <p class="hint">${guidance}</p>
+    </div>
+    <div class="frp-stats">
+      <div><span>${isHold?'Last event':'Pointer'}</span><strong id="frpAt">—</strong></div>
+      <div><span>${isSnapshot?'snapshot':'Display 1'}</span><strong id="frpFirst">—</strong></div>
+      <div><span>${isSnapshot?'sample':'Display 2'}</span><strong id="frpOther">${isSnapshot?'—':'Off'}</strong></div>
+    </div>
+    <div class="frp-foot"><span id="frpStatus" role="status"></span><span id="frpCount"></span></div>
+  </section>`
+
+  const group = connection = new Subscription()
+  const position$ = new Subject()
+  const click$ = new Subject()
+  const output$ = isHold ? position$.pipe(hold(points.Home)) :
+    isSnapshot ? click$.pipe(snapshot(position$)) : ballPosition(position$, click$, points.Home)
+  let latest, chosen, other, second, count = 0, reads = 0, clicks = 0
+  const status = text => { $('frpStatus').textContent = text }
+  const totals = () => {
+    $('frpCount').textContent = isSnapshot ? `snapshot × ${count}   ·   sample × ${reads}` :
+      `Display 1 × ${count}   ·   Display 2 × ${reads}`
+  }
+  const on = (id, event, fn) => group.add(fromEvent($(id),event).subscribe(fn))
+  group.add(output$.subscribe(p => {
+    count++
+    chosen = label(p)
+    $('frpFirst').textContent = chosen
+    const ball = $('frpBall')
+    ball.textContent = Object.hasOwn(points,chosen) ? chosen : ''
+    ball.classList.toggle('frp-home',chosen === 'Home')
+    place(ball,p)
+    totals()
+  }))
+  if (isSnapshot) {
+    group.add(position$.pipe(sample(click$)).subscribe(p => {
+      other = label(p)
+      reads++
+      $('frpOther').textContent = other
+    }))
+  } else {
+    on('frpJoin','click', () => {
+      if (second) {
+        second.unsubscribe()
+        second = undefined
+        $('frpOther').textContent = 'Off'
+        status('Display 2 disconnected. Display 1 is still listening.')
+      } else {
+        second = output$.subscribe(p => {
+          $('frpOther').textContent = label(p)
+          reads++
+          totals()
+        })
+        group.add(second)
+        status(`Display 2 received ${chosen} immediately. No new input was needed.`)
+      }
+      $('frpJoin').textContent = second ? 'Disconnect display 2' : 'Connect display 2'
+      $('frpJoin').setAttribute('aria-pressed',String(!!second))
+    })
+  }
+
+  const report = p => {
+    latest = p
+    $('frpAt').textContent = label(p)
+    if (!isHold) {
+      place($('frpPointer'),p)
+      $('frpPointer').classList.toggle('frp-home',same(p,points.Home))
+    }
+    position$.next(p)
+    if (isHold) status(`Sent ${chosen} to ${second?'both displays':'display 1'}.`)
+  }
+  const trigger = () => {
+    other = undefined
+    if (isSnapshot) $('frpOther').textContent = '—'
+    click$.next()
+    clicks++
+    totals()
+    if (!latest) status(`Click ${clicks} · Waiting for a first position.`)
+    else if (isSnapshot) status(`Click ${clicks} · snapshot emitted ${chosen}. ${other ? 'sample also emitted ' + other + '.' : 'sample had no new report.'}`)
+    else status(`Click ${clicks} · The ball was placed at ${chosen}.`)
+  }
+  const point = e => {
+    const rect = $('frpField').getBoundingClientRect()
+    const percent = n => Math.min(100,Math.max(0,Math.round(n*100)))
+    const x = percent((e.clientX-rect.left)/rect.width)
+    const y = percent((e.clientY-rect.top)/rect.height)
+    return Object.values(points).find(p => Math.hypot((x-p.x)*rect.width/100,(y-p.y)*rect.height/100)<16) || {x,y}
+  }
+  if (!isHold) {
+    on('frpField','pointermove',e => {
+      const p = point(e)
+      if (!same(latest,p)) report(p)
+    })
+    on('frpClick','click',trigger)
+  }
+  on('frpField','click',e => {
+    const p = point(e)
+    if (isHold || !same(latest,p)) report(p)
+    if (!isHold) trigger()
+  })
+  for (const name of ['A','B','C']) on('frp'+name,'click',() => report(points[name]))
+  on('frpReset','click',() => { frpView(); $('frpReset').focus({preventScroll:true}) })
+  totals()
+  status(isSnapshot ? 'Waiting for a click.' : 'Display 1 received Home.')
+}
+
 // Mounted beside the original workbench. Switching views keeps a draft in place.
 function createFinder({ onVisibilityChange, useTool, draft }) {
   const root = $('intentionFinder')
@@ -1258,6 +1478,9 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
           <h2>Which operator fits?</h2><p>${inline(c.choose)}</p>
           <dl>${c.members.map(([s,desc])=>`<div><dt><code>${esc(s)}</code></dt><dd>${inline(desc)}</dd></div>`).join('')}</dl>
           ${stageActions(c)}
+          ${draft()===null && ['C12','C15','T09'].includes(id) ? `<div class="if-stages"><h3>FRP Combinators</h3>
+            <a href="#frp/${id==='C15'?'hold':'snapshot'}">${id==='C15'?'Connect a late display with hold':'Compare snapshot and sample'}</a> · <a href="#frp/ballPosition">Try the ball</a>
+          </div>` : ''}
         </section>
         <aside class="if-notes">
           <section class="panel">
@@ -1415,11 +1638,12 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   try{localStorage.setItem(storageKey,JSON.stringify({mine,stars:[...stars]}));stored=true}
   catch{stored=false;notify('Session only. Download the TypeScript to keep a copy.')}
  }
- const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
+ const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.name||t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
  const action=(id,sym,label,cls='light',extra='')=>`<button id="${id}" class="${cls}" ${extra}>${sym?icon(sym):''}${label}</button>`
- const items=()=>mode==='operators'?[...mine,...presets]:motions
+ const isFrp=()=>!editing && !!selected.frp
+ const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,...presets.filter(t=>t.group!=='Custom tools')]:motions
  const groups={
-   'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
+   'FRP Combinators':['branch','time'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
    'Transform & remember':['sliders',''],'Control time':['clock','time'],'Manage competing work':['branch','branch'],
    'Web Animations API':['film','custom'],'Frame values':['move','time']
  }
@@ -1428,12 +1652,12 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   $('mode').innerHTML=[['operators','stack','Operators'],['intentions','compass','Find by intention'],['motion','film','Web animations']].map(([k,i,n])=>`<button data-mode="${k}" aria-pressed="${(finder.active()?'intentions':mode)===k}">${icon(i)}${n}</button>`).join('')
   $('filters').innerHTML=`<button data-only="0" aria-pressed="${!onlyStars}">All tools (${items().length})</button><button data-only="1" aria-pressed="${onlyStars}">${icon('star')}Favorites</button>`
   let group=''
-  const tools=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
+  const tools=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.keywords,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
    const title=group!==t.group?`<div class="group">${group=t.group}</div>`:''
    const [i,type]=groups[group]
    const active=!editing&&t.id===selected.id
    return `${title}<div class="row ${active?'active':''}"><button class="item" data-select="${t.id}" ${active?'aria-current="true"':''}>
-    <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
+    <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.name||t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
   }).join('')||`<div class="empty">${onlyStars&&!items().some(it=>stars.has(it.id))?'Star a tool to find it here.':'No matching tools. Try a shorter name or another task.'}<p><button data-clear="true" class="soft">Show all tools</button></p></div>`
   const matches=mode==='operators' && q[0] ? finder.matches($('search').value) : []
   const hint=matches.length ? `<button class="if-suggestion" data-find>${icon('compass')}
@@ -1449,6 +1673,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  <h3>Find by intention</h3><p>Describe a use case or browse 42 essential computations by value, time and concurrency. Compare choices, run a course example, or open a compatible stage in the numeric builder. During an edit, use Find a stage to add one to your draft.</p>
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
+ <h3>FRP Combinators</h3><p>In Operators, open snapshot, hold or ballPosition. Move to A, click twice and try a second display. The ball example uses live pointer positions and separate click signals.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -1461,7 +1686,10 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.motion){customDuration=undefined}
+  if(tool.frp){
+   history.replaceState(null,'','#'+tool.id)
+  }else if(location.hash.startsWith('#frp/'))history.replaceState(null,'','#tools')
+  if(tool.motion||tool.frp){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -1478,6 +1706,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  }
  const enterBuilder=blank=>{
   stop()
+  if (isFrp()) history.replaceState(null,'','#tools')
   const initialName=blank?'':currentName()
   editId=!blank&&selected.group==='My tools'?selected.id:null
   editing=true;tab='TypeScript';mode='operators'
@@ -1500,6 +1729,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   editing=false;selected=tool;render();window.scrollTo(0,0);if(stored)notify('Saved in My tools')
  }
  const title=()=>{
+  if(isFrp())return frpHeading(selected)
   if(editing){
    $('current').innerHTML=`<div class="row eyebrow">${icon('wrench')}${editId?'Edit tool':'Create an operator'}</div><div class="bar titlebar">
     <input id="toolName" class="build-name" aria-label="Operator name" placeholder="myOperator" maxlength="40" autocomplete="off">
@@ -1744,6 +1974,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   }
  }
  const explain=()=>{
+  if(isFrp())return frpExplanation()
   if(mode==='motion')return `<div class="explain panelpad"><section><h3>${native()?'Browser animation':'Frame values'}</h3><p>${native()?'Each subscription to moveBall$ calls element.animate(). The browser draws the intermediate frames. Each natural finish emits once, then completes. A browser cancellation completes that branch without a finish value.':'animationFrames() provides elapsed milliseconds. Normalize to progress from 0 to 1, shape that progress with the selected cubic curve or linear function, then interpolate. The subscriber writes the CSS property.'}</p></section>
   <section><h3>${native()?'Playback policy':'Ownership'}</h3><p>${native()?({sequence:'concat waits for the previous movement to complete before starting the next.',group:'merge starts every movement and waits for all of them to complete.',stagger:'Each timer delays a start by a quarter of the chosen duration relative to the previous start. merge connects those timers together.'})[selected.id]:'Each subscription gets its own frame clock. No sharing is added. An inclusive takeWhile delivers the final value before completion. Zero duration emits the target immediately.'}</p></section><p>Stop unsubscribes. Switching tools resets the preview. The TypeScript includes the ${native()?'native animation adapter':'frame calculation'} and an example subscription for your own markup.</p></div>`
   return `<div class="explain panelpad">${steps.map(([id])=>`<section><h3><code>${id}</code> · ${ops[id].title}</h3><p>${ops[id].why}</p></section>`).join('')}
@@ -1752,8 +1983,9 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  const events=()=>`<div class="tablewrap"><table><thead><tr><th>Stage</th><th>Values @ time (ms)</th><th>End (ms)</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><code>${i?i+'. ':''}${r.name}</code></td><td><code>${r.events.map(e=>e.value+'@'+e.time).join(', ')||'—'}</code></td><td>${r.end.kind} @ ${r.end.time}</td></tr>`).join('')}</tbody></table></div>`
  const drawDetails=()=>{
   const isMotion=mode==='motion'
-  const tabs=isMotion?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isMotion){filename=selected.id;runCode=motionCode()}
+  const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
+  if(isFrp()){filename=selected.name;runCode=frpDownload}
+  else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
    filename=validName(name)?name:'myOperator'
@@ -1764,9 +1996,9 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
    (tab==='TypeScript'?`<pre id="snippet" tabindex="0"><code>${syntax(runCode)}</code></pre>`:tab==='How it works'?explain():events())
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
-  $('notes').innerHTML=isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#snapshot-and-hold-in-rxjs','CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
- const render=()=>{list();title();if(mode==='motion')motionView();else numericView();drawDetails()}
+ const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide
  $('new').onclick=()=>{
   if(finder.active()){
@@ -1803,10 +2035,13 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  window.addEventListener('resize',()=>{
   if(prevWidth===innerWidth)return
   if(finder.active())return
-  prevWidth=innerWidth;stop()
+  prevWidth=innerWidth
+  if(isFrp())return
+  stop()
   if(mode==='operators'){numericView()}else{motionView();drawDetails()}
  })
  window.addEventListener('pagehide',stop)
+ window.addEventListener('pageshow',e=>{if(e.persisted && isFrp() && !finder.active())frpView()})
  const finder=createFinder({
   onVisibilityChange:open=>{
     stop()
@@ -1814,7 +2049,8 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
     $('new').innerHTML=open&&editing?'Return to draft':icon('plus')+'New tool'
     list()
     if(!open){
-      if(mode==='motion'){motionView();drawDetails()}
+      if(isFrp()){frpView();drawDetails()}
+      else if(mode==='motion'){motionView();drawDetails()}
       else numericView()
     }
   },
@@ -1835,8 +2071,13 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
     }
   }
  })
- choose(presets[0],false)
+ const frpRoute=()=>frpEntries.find(t=>'#'+t.id===location.hash)
+ choose(frpRoute()||presets[0],false)
  finder.start()
+ window.addEventListener('hashchange',()=>{
+  const tool=frpRoute()
+  if(tool && (tool!==selected || editing)){resetSearch();choose(tool)}
+ })
 
 
 })()</script>

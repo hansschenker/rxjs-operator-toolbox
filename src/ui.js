@@ -55,11 +55,12 @@
   try{localStorage.setItem(storageKey,JSON.stringify({mine,stars:[...stars]}));stored=true}
   catch{stored=false;notify('Session only. Download the TypeScript to keep a copy.')}
  }
- const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
+ const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.name||t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
  const action=(id,sym,label,cls='light',extra='')=>`<button id="${id}" class="${cls}" ${extra}>${sym?icon(sym):''}${label}</button>`
- const items=()=>mode==='operators'?[...mine,...presets]:motions
+ const isFrp=()=>!editing && !!selected.frp
+ const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,...presets.filter(t=>t.group!=='Custom tools')]:motions
  const groups={
-   'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
+   'FRP Combinators':['branch','time'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
    'Transform & remember':['sliders',''],'Control time':['clock','time'],'Manage competing work':['branch','branch'],
    'Web Animations API':['film','custom'],'Frame values':['move','time']
  }
@@ -68,12 +69,12 @@
   $('mode').innerHTML=[['operators','stack','Operators'],['intentions','compass','Find by intention'],['motion','film','Web animations']].map(([k,i,n])=>`<button data-mode="${k}" aria-pressed="${(finder.active()?'intentions':mode)===k}">${icon(i)}${n}</button>`).join('')
   $('filters').innerHTML=`<button data-only="0" aria-pressed="${!onlyStars}">All tools (${items().length})</button><button data-only="1" aria-pressed="${onlyStars}">${icon('star')}Favorites</button>`
   let group=''
-  const tools=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
+  const tools=items().filter(t=>(!onlyStars||stars.has(t.id))&&q.every(term=>[t.id,t.title,t.why,t.group,t.keywords,t.steps?.flat().join(' ')].join(' ').toLowerCase().includes(term))).map(t=>{
    const title=group!==t.group?`<div class="group">${group=t.group}</div>`:''
    const [i,type]=groups[group]
    const active=!editing&&t.id===selected.id
    return `${title}<div class="row ${active?'active':''}"><button class="item" data-select="${t.id}" ${active?'aria-current="true"':''}>
-    <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
+    <span class="tile ${type}">${icon(i)}</span><span><span class="name">${t.name||t.id}</span><span class="sub">${t.title}</span></span></button>${star(t)}</div>`
   }).join('')||`<div class="empty">${onlyStars&&!items().some(it=>stars.has(it.id))?'Star a tool to find it here.':'No matching tools. Try a shorter name or another task.'}<p><button data-clear="true" class="soft">Show all tools</button></p></div>`
   const matches=mode==='operators' && q[0] ? finder.matches($('search').value) : []
   const hint=matches.length ? `<button class="if-suggestion" data-find>${icon('compass')}
@@ -89,6 +90,7 @@
  <h3>Find by intention</h3><p>Describe a use case or browse 42 essential computations by value, time and concurrency. Compare choices, run a course example, or open a compatible stage in the numeric builder. During an edit, use Find a stage to add one to your draft.</p>
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
+ <h3>FRP Combinators</h3><p>In Operators, open snapshot, hold or ballPosition. Move to A, click twice and try a second display. The ball example uses live pointer positions and separate click signals.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -101,7 +103,10 @@
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.motion){customDuration=undefined}
+  if(tool.frp){
+   history.replaceState(null,'','#'+tool.id)
+  }else if(location.hash.startsWith('#frp/'))history.replaceState(null,'','#tools')
+  if(tool.motion||tool.frp){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -118,6 +123,7 @@
  }
  const enterBuilder=blank=>{
   stop()
+  if (isFrp()) history.replaceState(null,'','#tools')
   const initialName=blank?'':currentName()
   editId=!blank&&selected.group==='My tools'?selected.id:null
   editing=true;tab='TypeScript';mode='operators'
@@ -140,6 +146,7 @@
   editing=false;selected=tool;render();window.scrollTo(0,0);if(stored)notify('Saved in My tools')
  }
  const title=()=>{
+  if(isFrp())return frpHeading(selected)
   if(editing){
    $('current').innerHTML=`<div class="row eyebrow">${icon('wrench')}${editId?'Edit tool':'Create an operator'}</div><div class="bar titlebar">
     <input id="toolName" class="build-name" aria-label="Operator name" placeholder="myOperator" maxlength="40" autocomplete="off">
@@ -384,6 +391,7 @@
   }
  }
  const explain=()=>{
+  if(isFrp())return frpExplanation()
   if(mode==='motion')return `<div class="explain panelpad"><section><h3>${native()?'Browser animation':'Frame values'}</h3><p>${native()?'Each subscription to moveBall$ calls element.animate(). The browser draws the intermediate frames. Each natural finish emits once, then completes. A browser cancellation completes that branch without a finish value.':'animationFrames() provides elapsed milliseconds. Normalize to progress from 0 to 1, shape that progress with the selected cubic curve or linear function, then interpolate. The subscriber writes the CSS property.'}</p></section>
   <section><h3>${native()?'Playback policy':'Ownership'}</h3><p>${native()?({sequence:'concat waits for the previous movement to complete before starting the next.',group:'merge starts every movement and waits for all of them to complete.',stagger:'Each timer delays a start by a quarter of the chosen duration relative to the previous start. merge connects those timers together.'})[selected.id]:'Each subscription gets its own frame clock. No sharing is added. An inclusive takeWhile delivers the final value before completion. Zero duration emits the target immediately.'}</p></section><p>Stop unsubscribes. Switching tools resets the preview. The TypeScript includes the ${native()?'native animation adapter':'frame calculation'} and an example subscription for your own markup.</p></div>`
   return `<div class="explain panelpad">${steps.map(([id])=>`<section><h3><code>${id}</code> · ${ops[id].title}</h3><p>${ops[id].why}</p></section>`).join('')}
@@ -392,8 +400,9 @@
  const events=()=>`<div class="tablewrap"><table><thead><tr><th>Stage</th><th>Values @ time (ms)</th><th>End (ms)</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><code>${i?i+'. ':''}${r.name}</code></td><td><code>${r.events.map(e=>e.value+'@'+e.time).join(', ')||'—'}</code></td><td>${r.end.kind} @ ${r.end.time}</td></tr>`).join('')}</tbody></table></div>`
  const drawDetails=()=>{
   const isMotion=mode==='motion'
-  const tabs=isMotion?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isMotion){filename=selected.id;runCode=motionCode()}
+  const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
+  if(isFrp()){filename=selected.name;runCode=frpDownload}
+  else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
    filename=validName(name)?name:'myOperator'
@@ -404,9 +413,9 @@
    (tab==='TypeScript'?`<pre id="snippet" tabindex="0"><code>${syntax(runCode)}</code></pre>`:tab==='How it works'?explain():events())
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
-  $('notes').innerHTML=isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#snapshot-and-hold-in-rxjs','CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
- const render=()=>{list();title();if(mode==='motion')motionView();else numericView();drawDetails()}
+ const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide
  $('new').onclick=()=>{
   if(finder.active()){
@@ -443,10 +452,13 @@
  window.addEventListener('resize',()=>{
   if(prevWidth===innerWidth)return
   if(finder.active())return
-  prevWidth=innerWidth;stop()
+  prevWidth=innerWidth
+  if(isFrp())return
+  stop()
   if(mode==='operators'){numericView()}else{motionView();drawDetails()}
  })
  window.addEventListener('pagehide',stop)
+ window.addEventListener('pageshow',e=>{if(e.persisted && isFrp() && !finder.active())frpView()})
  const finder=createFinder({
   onVisibilityChange:open=>{
     stop()
@@ -454,7 +466,8 @@
     $('new').innerHTML=open&&editing?'Return to draft':icon('plus')+'New tool'
     list()
     if(!open){
-      if(mode==='motion'){motionView();drawDetails()}
+      if(isFrp()){frpView();drawDetails()}
+      else if(mode==='motion'){motionView();drawDetails()}
       else numericView()
     }
   },
@@ -475,6 +488,11 @@
     }
   }
  })
- choose(presets[0],false)
+ const frpRoute=()=>frpEntries.find(t=>'#'+t.id===location.hash)
+ choose(frpRoute()||presets[0],false)
  finder.start()
+ window.addEventListener('hashchange',()=>{
+  const tool=frpRoute()
+  if(tool && (tool!==selected || editing)){resetSearch();choose(tool)}
+ })
 

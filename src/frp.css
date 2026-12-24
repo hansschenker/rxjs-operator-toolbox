@@ -1,0 +1,36 @@
+.frp-panel .panelpad{padding-top:14px}
+.frp-pipe{font-size:.93rem;font-weight:600;overflow-wrap:anywhere;color:var(--purple)}
+.frp-field{position:relative;isolation:isolate;height:clamp(190px,26vh,290px);overflow:hidden;margin:12px 0 18px;cursor:crosshair;user-select:none;touch-action:manipulation;border:1px solid #dce3f1;border-radius:12px;background:radial-gradient(#d6ddeb 1px,transparent 1px) center/18px 18px,#f7f9fe}
+.frp-mark,.frp-pointer,.frp-ball{position:absolute;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
+.frp-mark{width:32px;height:32px;border:1.5px dashed #8f9cb8;background:#fff9;color:var(--muted);font:600 .81rem/30px var(--mono);text-align:center}
+.frp-mark:first-child{width:48px;border-radius:18px}
+.frp-pointer{width:40px;height:40px;border:2px solid var(--sea);background:#00af9920;box-shadow:0 0 0 3px #fff9}
+.frp-ball{width:30px;height:30px;font:700 .8rem/30px var(--mono);color:white;text-align:center;text-shadow:0 1px 2px #78083a;background:radial-gradient(circle at 33% 24%,#ff91b6 0%,#de206e 38%,#a81153 75%);box-shadow:0 4px 7px #7c12312d,0 0 0 2px white}
+.frp-ball.frp-home{width:50px;border-radius:18px}
+.frp-pointer.frp-home{width:60px;border-radius:22px}
+.frp-controls .settings{gap:6px}
+.frp-controls .settings span{font-size:.88rem;color:var(--muted);margin-right:3px}
+.frp-controls .solid{min-width:82px}
+.frp-stats{display:grid;grid-template-columns:repeat(3,1fr);background:#fbfcff;border-top:1px solid var(--line)}
+.frp-stats>div{padding:13px 22px;min-width:0}
+.frp-stats>div+div{border-left:1px solid var(--line)}
+.frp-stats span{display:block;font-size:.83rem;color:var(--muted)}
+.frp-stats strong{display:block;font:600 1.13rem/1.5 var(--mono);color:var(--sea);overflow-wrap:anywhere}
+.frp-stats>div:nth-child(2) strong{color:var(--pink)}
+.frp-stats>div:nth-child(3) strong{color:var(--purple)}
+.frp-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border-top:1px solid var(--line);padding:12px 22px;font-size:.88rem}
+#frpCount{color:var(--muted);font:500 .8rem/1.45 var(--mono);white-space:pre-wrap}
+@media(max-width:620px){
+ .frp-stats>div{padding:10px}
+ .frp-stats strong{font-size:.94rem}
+ .frp-foot{padding:10px 13px}
+ .frp-controls .solid{min-width:64px}
+ .frp-pipe{font-size:.85rem}
+ .frp-panel .panelpad>.bar:first-child{gap:2px;flex-wrap:nowrap}
+ .frp-field{height:175px;margin:10px 0 12px}
+ .frp-controls .settings{gap:4px}
+ .frp-controls .settings button{padding:8px 10px}
+ .frp-panel .hint{margin-top:8px}
+ #frpReset{padding:6px}
+ #frpReset svg{display:none}
+}

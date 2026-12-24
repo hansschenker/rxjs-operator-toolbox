@@ -39,6 +39,19 @@ Start with **takeEvenNumbers**. For the source 1 through 8, compare two intentio
 
 The source offers one number every 100 ms, starting at 100 ms. Swap the stages and watch where the source subscription closes. Both pipelines use the same tools. Order changes what gets counted.
 
+## FRP Combinators
+
+Choose **Operators → FRP Combinators → ballPosition** or open your local `index.html#frp/ballPosition`. Press **A → Click → B → Connect display 2**. The pointer is at B, but the new display receives A. [Follow the two memories](frp-combinators/README.md) to see why.
+
+```ts
+const ball$ = mouseClick$.pipe(
+  snapshot(mousePosition$),
+  hold(home)
+)
+```
+
+Open **snapshot** to compare two clicks with one position report against RxJS `sample`. Open **hold** to connect and disconnect a late observer. Use the TypeScript tab to copy or download both operators and the [scripted example](frp-combinators/example.ts). These live examples use positions and click signals, so they have their own controls alongside the numeric builder. See the [CF-21 analysis](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-21.md#snapshot-and-hold-in-rxjs).
+
 ## Make a tool
 
 1. Choose **New tool** or edit an example.
@@ -54,6 +67,7 @@ The builder uses number-to-number Observable transformations so that every avail
 | [Find by intention](src/intentions.json) | 42 Essential Computations with [executable examples](src/intention-examples.ts) and operator comparisons |
 | [Operator examples](src/tools.js) | 23 standard RxJS operators for selection, transformation, accumulation, timing and competing work |
 | [Reusable TypeScript operators](src/custom-operators.ts) | `takeEvenNumbers`, `runningEvenSum` and `sumFirstNumbers` |
+| [FRP Combinators](frp-combinators/index.ts) | `snapshot`, `hold` and the interactive `ballPosition` example |
 | [Web animations](web-animations/) | Slide, fade, rotate, scale, sequence, group and stagger |
 
 In **Web animations**, try the five balls with identical settings. Sequence connects one at a time, group connects all at once, and stagger schedules overlapping starts. Stop a run midway to observe teardown. The [animation guide](web-animations/README.md) links back to the original examples from Hans Schenker's repositories.
@@ -84,6 +98,6 @@ npm test
 npm run build
 ```
 
-The editable interface and operator definitions are in `src/`. The build produces the standalone `index.html` with the RxJS bundle and its license notice. The checks exercise values, timing, cancellation, completion and the generated TypeScript.
+The editable interface is in `src/`. The build uses [the FRP operators](frp-combinators/index.ts) directly for the live views and includes the [scripted inputs](frp-combinators/example.ts) in each FRP download. The build produces the standalone `index.html` with the RxJS bundle and its license notice. The checks exercise values, timing, cancellation, completion and the generated TypeScript.
 
 Keep the course IDs stable in [the catalogue](src/intentions.json). The `builder` list on each entry names compatible numeric presets. Edit [search vocabulary](src/intention-search.js) and [example functions](src/intention-examples.ts) in their source files. The build derives the displayed and downloadable code from the same examples it runs. The tests cover all 42 traces, search phrases, cross-references, builder shortcuts and strict TypeScript compilation. Rebuild and commit `index.html` together with its sources.
