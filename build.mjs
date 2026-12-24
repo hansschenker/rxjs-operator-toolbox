@@ -7,9 +7,9 @@ const read = name=>readFileSync(name,'utf8')
 const rx = read('node_modules/rxjs/dist/bundles/rxjs.umd.min.js').replace(/\/\/# sourceMappingURL=.*/,'')
 // Each FRP download is a single TypeScript file. Merge the named RxJS imports
 // from the operator module and its example so both use the same definitions.
-function frpSource(example) {
+function combinedSource(directory, example) {
  const names = new Set()
- const source = ['index', example].map(name => read('frp-combinators/'+name+'.ts')
+ const source = ['index', example].map(name => read(directory+'/'+name+'.ts')
    .replace(/^import .* from '\.\/index\.js'\n/m, '')
    .replace(/^import \{([^}]+)\} from 'rxjs'\n/gm, (_, list) => {
      list.split(',').forEach(part => names.add(part.trim()))
@@ -19,10 +19,11 @@ function frpSource(example) {
  return "import {"+imports+"\n} from 'rxjs'\n\n"+source+"\n"
 }
 const frpDownloads = {
- ballPosition: frpSource('example'),
- integral: frpSource('integral-example'),
- followSpring: frpSource('spring')
+ ballPosition: combinedSource('frp-combinators','example'),
+ integral: combinedSource('frp-combinators','integral-example'),
+ followSpring: combinedSource('frp-combinators','spring')
 }
+const fallbackDownload = combinedSource('fallback','example')
 const frames = read('web-animations/frames.ts')
 const balls = read('web-animations/balls.ts')
 const exampleSource = read('src/intention-examples.ts')
@@ -43,6 +44,9 @@ const app = [
  `const frpTools=${compile(frpDownloads.followSpring)}`,
  `const frpDownloads=${JSON.stringify(frpDownloads)}`,
  read('src/frp.js'),
+ `const fallbackTools=${compile(read('fallback/index.ts'))}`,
+ `const fallbackDownload=${JSON.stringify(fallbackDownload)}`,
+ read('src/fallback.js'),
  read('src/spring.js'),
  read('src/finder.js'),
  read('src/ui.js'),

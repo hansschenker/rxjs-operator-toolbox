@@ -57,10 +57,10 @@
  }
  const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.name||t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
  const action=(id,sym,label,cls='light',extra='')=>`<button id="${id}" class="${cls}" ${extra}>${sym?icon(sym):''}${label}</button>`
- const isFrp=()=>!editing && !!selected.frp
- const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,...presets.filter(t=>t.group!=='Custom tools')]:motions
+ const isLab=()=>!editing && !!(selected.frp || selected.fallback)
+ const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,fallbackEntry,...presets.filter(t=>t.group!=='Custom tools')]:motions
  const groups={
-   'FRP Combinators':['branch','time'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
+   'FRP Combinators':['branch','time'],'Fallback operators':['branch','custom'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
    'Transform & remember':['sliders',''],'Control time':['clock','time'],'Manage competing work':['branch','branch'],
    'Web Animations API':['film','custom'],'Frame values':['move','time']
  }
@@ -91,6 +91,7 @@
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
  <h3>FRP Combinators</h3><p>Try snapshot and hold in ballPosition. Click twice and connect another display. Then use integral to turn velocity into position. Open followSpring and see how far the ball travels after the mouse stops.</p>
+ <h3>Fallback operators</h3><p>Choose defaultIf to compare fallback policies for values, empty completion and failed requests.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -103,10 +104,10 @@
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.frp){
+  if(tool.frp||tool.fallback){
    history.replaceState(null,'','#'+tool.id)
-  }else if(location.hash.startsWith('#frp/'))history.replaceState(null,'','#tools')
-  if(tool.motion||tool.frp){customDuration=undefined}
+  }else if((location.hash.startsWith('#frp/')||location.hash.startsWith('#fallback/')))history.replaceState(null,'','#tools')
+  if(tool.motion||tool.frp||tool.fallback){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -123,7 +124,7 @@
  }
  const enterBuilder=blank=>{
   stop()
-  if (isFrp()) history.replaceState(null,'','#tools')
+  if (isLab()) history.replaceState(null,'','#tools')
   const initialName=blank?'':currentName()
   editId=!blank&&selected.group==='My tools'?selected.id:null
   editing=true;tab='TypeScript';mode='operators'
@@ -146,7 +147,7 @@
   editing=false;selected=tool;render();window.scrollTo(0,0);if(stored)notify('Saved in My tools')
  }
  const title=()=>{
-  if(isFrp())return frpHeading(selected)
+  if(isLab())return selected.fallback?fallbackHeading(selected):frpHeading(selected)
   if(editing){
    $('current').innerHTML=`<div class="row eyebrow">${icon('wrench')}${editId?'Edit tool':'Create an operator'}</div><div class="bar titlebar">
     <input id="toolName" class="build-name" aria-label="Operator name" placeholder="myOperator" maxlength="40" autocomplete="off">
@@ -391,7 +392,7 @@
   }
  }
  const explain=()=>{
-  if(isFrp())return frpExplanation()
+  if(isLab())return selected.fallback?fallbackExplanation():frpExplanation()
   if(mode==='motion')return `<div class="explain panelpad"><section><h3>${native()?'Browser animation':'Frame values'}</h3><p>${native()?'Each subscription to moveBall$ calls element.animate(). The browser draws the intermediate frames. Each natural finish emits once, then completes. A browser cancellation completes that branch without a finish value.':'animationFrames() provides elapsed milliseconds. Normalize to progress from 0 to 1, shape that progress with the selected cubic curve or linear function, then interpolate. The subscriber writes the CSS property.'}</p></section>
   <section><h3>${native()?'Playback policy':'Ownership'}</h3><p>${native()?({sequence:'concat waits for the previous movement to complete before starting the next.',group:'merge starts every movement and waits for all of them to complete.',stagger:'Each timer delays a start by a quarter of the chosen duration relative to the previous start. merge connects those timers together.'})[selected.id]:'Each subscription gets its own frame clock. No sharing is added. An inclusive takeWhile delivers the final value before completion. Zero duration emits the target immediately.'}</p></section><p>Stop unsubscribes. Switching tools resets the preview. The TypeScript includes the ${native()?'native animation adapter':'frame calculation'} and an example subscription for your own markup.</p></div>`
   return `<div class="explain panelpad">${steps.map(([id])=>`<section><h3><code>${id}</code> · ${ops[id].title}</h3><p>${ops[id].why}</p></section>`).join('')}
@@ -400,8 +401,8 @@
  const events=()=>`<div class="tablewrap"><table><thead><tr><th>Stage</th><th>Values @ time (ms)</th><th>End (ms)</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><code>${i?i+'. ':''}${r.name}</code></td><td><code>${r.events.map(e=>e.value+'@'+e.time).join(', ')||'—'}</code></td><td>${r.end.kind} @ ${r.end.time}</td></tr>`).join('')}</tbody></table></div>`
  const drawDetails=()=>{
   const isMotion=mode==='motion'
-  const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isFrp()){filename=selected.name;runCode=frpDownloads[selected.name] ?? frpDownloads.ballPosition}
+  const tabs=isMotion||isLab()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
+  if(isLab()){filename=selected.name;runCode=selected.fallback?fallbackDownload:(frpDownloads[selected.name] ?? frpDownloads.ballPosition)}
   else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
@@ -414,9 +415,9 @@
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
   const section=selected.name==='integral'?'integral-in-rxjs':selected.name==='followSpring'?'follow-mouse-on-spring-motion':'snapshot-and-hold-in-rxjs'
-  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  $('notes').innerHTML=selected.fallback&&!editing?`RxJS 7.8.2 · Private connection · ${link(repo+'/tree/main/fallback','Fallback operators')}`:isLab()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
- const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
+ const render=()=>{list();title();if(isLab()){if(selected.fallback)fallbackView();else frpView()}else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide
  $('new').onclick=()=>{
   if(finder.active()){
@@ -454,12 +455,12 @@
   if(prevWidth===innerWidth)return
   if(finder.active())return
   prevWidth=innerWidth
-  if(isFrp())return
+  if(isLab())return
   stop()
   if(mode==='operators'){numericView()}else{motionView();drawDetails()}
  })
  window.addEventListener('pagehide',stop)
- window.addEventListener('pageshow',e=>{if(e.persisted && isFrp() && !finder.active())frpView()})
+ window.addEventListener('pageshow',e=>{if(e.persisted && isLab() && !finder.active())selected.fallback?fallbackView():frpView()})
  const finder=createFinder({
   onVisibilityChange:open=>{
     stop()
@@ -467,7 +468,7 @@
     $('new').innerHTML=open&&editing?'Return to draft':icon('plus')+'New tool'
     list()
     if(!open){
-      if(isFrp()){frpView();drawDetails()}
+      if(isLab()){if(selected.fallback)fallbackView();else frpView();drawDetails()}
       else if(mode==='motion'){motionView();drawDetails()}
       else numericView()
     }
@@ -489,7 +490,7 @@
     }
   }
  })
- const frpRoute=()=>frpEntries.find(t=>'#'+t.id===location.hash)
+ const frpRoute=()=>[...frpEntries,fallbackEntry].find(t=>'#'+t.id===location.hash)
  choose(frpRoute()||presets[0],false)
  finder.start()
  window.addEventListener('hashchange',()=>{

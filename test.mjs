@@ -1,3 +1,4 @@
+import './fallback.test.mjs'
 import './frp-combinators.test.mjs'
 import './numeric.test.mjs'
 import './intention-search.test.mjs'

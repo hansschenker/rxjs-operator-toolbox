@@ -1,6 +1,6 @@
 # Error handling strategies
 
-**Planned direction** · [RxJS Operator Toolbox](../README.md)
+**First implemented strategy and planned directions** · [RxJS Operator Toolbox](../README.md)
 
 What should happen when a source or a branch fails?
 
@@ -10,4 +10,4 @@ Compare propagation, fallback, bounded retry and recovery inside a branch. Show 
 
 Given two searches where the first fails, check which strategy allows the second search to run. Include retry timing and cancellation.
 
-This directory reserves a place for future tools. It contains no runnable operators yet.
+The [Fallback operator family](../fallback/README.md) now provides runnable `defaultIf` and `defaultIfError` operators, error examples and verification. The other strategies remain proposed. The family documents how local recovery relates to the global diagnostic hooks.

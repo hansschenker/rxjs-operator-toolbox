@@ -1618,6 +1618,123 @@ function integralView() {
   reset()
 }
 
+const fallbackTools=((exports,require)=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.defaultIfError = void 0;
+exports.defaultIf = defaultIf;
+const rxjs_1 = require("rxjs");
+// A function argument is a lazy factory. To emit a function, return it from a factory.
+function defaultIf(conditions, fallback) {
+    const list = typeof conditions === 'string' || typeof conditions === 'function'
+        ? [conditions] : [...conditions];
+    const onEmpty = list.includes('empty');
+    const onError = list.includes('error');
+    const onNullish = list.includes('nullish');
+    const predicates = list.filter((condition) => typeof condition === 'function');
+    const resolve = (error) => typeof fallback === 'function' ? fallback(error) : fallback;
+    return source => (0, rxjs_1.defer)(() => {
+        let seen = false;
+        return source.pipe((0, rxjs_1.materialize)(), (0, rxjs_1.mergeMap)(notification => {
+            switch (notification.kind) {
+                case 'N': {
+                    seen = true;
+                    const value = notification.value;
+                    return (0, rxjs_1.of)((onNullish && value == null) || predicates.some(test => test(value))
+                        ? resolve() : value);
+                }
+                case 'E':
+                    return onError ? (0, rxjs_1.of)(resolve(notification.error)) : (0, rxjs_1.throwError)(() => notification.error);
+                case 'C':
+                    return onEmpty && !seen ? (0, rxjs_1.of)(resolve()) : rxjs_1.EMPTY;
+            }
+        }));
+    });
+}
+const defaultIfError = (fallback) => defaultIf('error', fallback);
+exports.defaultIfError = defaultIfError;
+
+return exports
+})({},id=>id==='rxjs/testing'?rxjs.testing:rxjs)
+const fallbackDownload="import {\n  defer, EMPTY, materialize, mergeMap, of,\n  throwError, type OperatorFunction, concat\n} from 'rxjs'\n\nexport type DefaultCondition<T> = 'empty' | 'error' | 'nullish' | ((value: T) => boolean)\nexport type DefaultProvider<R> = R | ((error?: unknown) => R)\n\n// A function argument is a lazy factory. To emit a function, return it from a factory.\nexport function defaultIf<T, R = T>(\n  conditions: DefaultCondition<T> | readonly DefaultCondition<T>[],\n  fallback: DefaultProvider<R>\n): OperatorFunction<T, T | R> {\n  const list = typeof conditions === 'string' || typeof conditions === 'function'\n    ? [conditions] : [...conditions]\n  const onEmpty = list.includes('empty')\n  const onError = list.includes('error')\n  const onNullish = list.includes('nullish')\n  const predicates = list.filter((condition): condition is (value: T) => boolean =>\n    typeof condition === 'function')\n  const resolve = (error?: unknown): R =>\n    typeof fallback === 'function' ? (fallback as (error?: unknown) => R)(error) : fallback\n\n  return source => defer(() => {\n    let seen = false\n    return source.pipe(\n      materialize(),\n      mergeMap(notification => {\n        switch (notification.kind) {\n          case 'N': {\n            seen = true\n            const value = notification.value\n            return of((onNullish && value == null) || predicates.some(test => test(value))\n              ? resolve() : value)\n          }\n          case 'E':\n            return onError ? of(resolve(notification.error)) : throwError(() => notification.error)\n          case 'C':\n            return onEmpty && !seen ? of(resolve()) : EMPTY\n        }\n      })\n    )\n  })\n}\n\nexport const defaultIfError = <T, R = T>(fallback: DefaultProvider<R>): OperatorFunction<T, T | R> =>\n  defaultIf<T, R>('error', fallback)\n\ntype Item = Readonly<{ id: number; name: string }>\ntype Result = Readonly<{ items: readonly Item[]; reason: string }>\n\n// Simulated failed request. Replace with your own Observable of items.\nconst request$ = concat(\n  of<readonly Item[]>([{ id: 1, name: 'Cached item' }]),\n  throwError(() => new Error('Request timed out'))\n)\n\nrequest$.pipe(defaultIf('error', [])).subscribe({\n  next: items => console.log(items),\n  complete: () => console.log('completed')\n})\n\n// A lazily computed fallback may also preserve the reason for failure.\nconst failed$ = throwError(() => new Error('Request timed out'))\nfailed$.pipe(defaultIf('error', (error?: unknown): Result => ({\n  items: [],\n  reason: error instanceof Error ? error.message : String(error)\n}))).subscribe(console.log)\n"
+const fallbackEntry = {
+  id: 'fallback/defaultIf', name: 'defaultIf', group: 'Fallback operators', fallback: true,
+  title: 'Provide a default when needed',
+  why: 'Choose a source outcome and a fallback policy. Observe what reaches the consumer.',
+  keywords: 'defaultIfEmpty defaultIfError nullish predicate missing error complete recovery coalesce default fallback'
+}
+
+function fallbackHeading(t) {
+  $('current').innerHTML = `<div class="row eyebrow">${icon('branch')}Fallback operators</div>
+    <div class="bar titlebar"><div class="row headname"><h1>defaultIf<em>()</em></h1>${star(t)}</div></div>
+    <p class="desc">${t.why}</p>`
+}
+
+function fallbackExplanation() {
+  return `<div class="explain panelpad">
+    <section><h3>One strategy, four policies</h3><p>Replace null or undefined, replace a value selected by a predicate, supply a value on empty completion, or recover from a source error. Choose any combination.</p></section>
+    <section><h3>Three notification kinds</h3><p><code>materialize</code> makes next, error and complete observable as values. The fallback operator decides on each notification. A recovered error emits one default and completes. Values already delivered remain delivered.</p></section>
+    <section><h3>Lifetime and ownership</h3><p>Each run connects privately. Silence alone supplies no fallback. Stopping a connection supplies no fallback. A factory runs only on a selected condition, and a thrown factory or predicate error remains an error.</p></section>
+    <section><h3>Global configuration</h3><p>Local recovery handles source errors on active subscriptions. Global hooks diagnose unhandled errors and notifications sent to closed subscribers. They have different responsibilities.</p></section>
+    <p><b>A fallback is a policy that determines what to provide when a computation cannot provide an acceptable result.</b></p>
+  </div>`
+}
+
+function fallbackView() {
+  stop()
+  const cases = {
+    error: { label:'Request fails', source: () => rxjs.throwError(() => new Error('Timeout')) },
+    partial: { label:'Value then error', source: () => rxjs.concat(rxjs.of(7), rxjs.throwError(() => new Error('Timeout'))) },
+    empty: { label:'Empty completion', source: () => rxjs.EMPTY },
+    values: { label:'Values 3, null, -2, 0', source: () => rxjs.of(3,null,-2,0) },
+    silent: { label:'Silent source', source: () => rxjs.NEVER }
+  }
+  $('bench').innerHTML = `<section class="panel frp-panel"><div class="panelpad">
+    <div class="bar"><label>Source outcome <select id="fallbackCase">${Object.entries(cases).map(([key,value])=>`<option value="${key}">${value.label}</option>`).join('')}</select></label>
+    <label>Default value <input id="fallbackValue" type="number" value="0" style="width:90px"></label></div>
+    <fieldset style="border:0;padding:0;margin:16px 0"><legend>Conditions</legend>
+      <div class="row" style="flex-wrap:wrap;gap:14px">
+      ${[['error','Source error'],['empty','Empty completion'],['nullish','Nullish value'],['negative','Negative value']].map(([id,label])=>`<label><input type="checkbox" data-condition="${id}" ${id==='error'?'checked':''}> ${label}</label>`).join('')}
+      </div></fieldset>
+    <div class="bar"><code id="fallbackExpression" class="frp-pipe"></code><div class="settings">${action('fallbackRun','play','Run example','solid')}${action('fallbackStop','stop','Stop','light','disabled')}</div></div>
+    <p class="hint">Predict what the consumer receives. Run again after changing the conditions.</p></div>
+    <div class="tablewrap"><table><thead><tr><th>Input notifications</th><th>Output notifications</th></tr></thead><tbody><tr><td id="fallbackInput">—</td><td id="fallbackOutput">—</td></tr></tbody></table></div>
+    <div class="frp-foot"><span id="fallbackStatus" role="status">Ready</span><span>Private connection · simulated source</span></div></section>`
+  const controls = () => [...$('bench').querySelectorAll('[data-condition]:checked')].map(el=>el.dataset.condition)
+  const condition = name => name==='negative' ? (value => typeof value==='number' && value<0) : name
+  const expression = () => {
+    const args = controls().map(name=>name==='negative'?'v => v < 0':JSON.stringify(name))
+    $('fallbackExpression').textContent = 'source$.pipe(defaultIf(['+args.join(', ')+'], '+Number($('fallbackValue').value)+'))'
+  }
+  const runCase = () => {
+    stop()
+    expression()
+    const input=[], output=[]
+    const update = () => {
+      $('fallbackInput').textContent = input.join(' → ') || '—'
+      $('fallbackOutput').textContent = output.join(' → ') || '—'
+    }
+    const value = Number($('fallbackValue').value)
+    const source$ = cases[$('fallbackCase').value].source().pipe(rxjs.tap({
+      next: v => {input.push('next('+JSON.stringify(v)+')');update()},
+      error: e => {input.push('error('+e.message+')');update()},
+      complete: () => {input.push('complete');update()}
+    }))
+    $('fallbackStatus').textContent='Connected'
+    connection = source$.pipe(fallbackTools.defaultIf(controls().map(condition),value)).subscribe({
+      next: v=>{output.push('next('+JSON.stringify(v)+')');update()},
+      error: e=>{output.push('error('+e.message+')');update();$('fallbackStatus').textContent='Errored'},
+      complete: ()=>{output.push('complete');update();$('fallbackStatus').textContent='Completed'}
+    })
+    update()
+    $('fallbackStop').disabled=connection.closed
+  }
+  $('fallbackRun').onclick=runCase
+  $('fallbackStop').onclick=()=>{stop();$('fallbackStop').disabled=true;$('fallbackStatus').textContent='Disconnected without fallback'}
+  $('bench').querySelectorAll('input, select').forEach(el=>el.addEventListener('change',expression))
+  runCase()
+}
+
 function springExplanation() {
   return `<div class="explain panelpad">
     <section><h3>Why does the ball pass the target?</h3>
@@ -2143,10 +2260,10 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  }
  const star=t=>`<button class="star icon ${stars.has(t.id)?'on':''}" data-star="${t.id}" title="${stars.has(t.id)?'Remove from favorites':'Add to favorites'}" aria-label="Favorite ${t.name||t.id}" aria-pressed="${stars.has(t.id)}">${icon('star')}</button>`
  const action=(id,sym,label,cls='light',extra='')=>`<button id="${id}" class="${cls}" ${extra}>${sym?icon(sym):''}${label}</button>`
- const isFrp=()=>!editing && !!selected.frp
- const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,...presets.filter(t=>t.group!=='Custom tools')]:motions
+ const isLab=()=>!editing && !!(selected.frp || selected.fallback)
+ const items=()=>mode==='operators'?[...mine,...presets.filter(t=>t.group==='Custom tools'),...frpEntries,fallbackEntry,...presets.filter(t=>t.group!=='Custom tools')]:motions
  const groups={
-   'FRP Combinators':['branch','time'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
+   'FRP Combinators':['branch','time'],'Fallback operators':['branch','custom'],'My tools':['stack','custom'],'Custom tools':['stack','custom'],'Select values':['filter',''],
    'Transform & remember':['sliders',''],'Control time':['clock','time'],'Manage competing work':['branch','branch'],
    'Web Animations API':['film','custom'],'Frame values':['move','time']
  }
@@ -2177,6 +2294,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
  <h3>FRP Combinators</h3><p>Try snapshot and hold in ballPosition. Click twice and connect another display. Then use integral to turn velocity into position. Open followSpring and see how far the ball travels after the mouse stops.</p>
+ <h3>Fallback operators</h3><p>Choose defaultIf to compare fallback policies for values, empty completion and failed requests.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -2189,10 +2307,10 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   stop();editing=false;selected=tool;mode=tool.motion?'motion':'operators'
   $('browser').classList.remove('open')
   tab='TypeScript'
-  if(tool.frp){
+  if(tool.frp||tool.fallback){
    history.replaceState(null,'','#'+tool.id)
-  }else if(location.hash.startsWith('#frp/'))history.replaceState(null,'','#tools')
-  if(tool.motion||tool.frp){customDuration=undefined}
+  }else if((location.hash.startsWith('#frp/')||location.hash.startsWith('#fallback/')))history.replaceState(null,'','#tools')
+  if(tool.motion||tool.frp||tool.fallback){customDuration=undefined}
   else{steps=structuredClone(tool.steps);source=defaultInput(tool.id);period=100}
   render()
   if(scroll)window.scrollTo(0,0)
@@ -2209,7 +2327,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  }
  const enterBuilder=blank=>{
   stop()
-  if (isFrp()) history.replaceState(null,'','#tools')
+  if (isLab()) history.replaceState(null,'','#tools')
   const initialName=blank?'':currentName()
   editId=!blank&&selected.group==='My tools'?selected.id:null
   editing=true;tab='TypeScript';mode='operators'
@@ -2232,7 +2350,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   editing=false;selected=tool;render();window.scrollTo(0,0);if(stored)notify('Saved in My tools')
  }
  const title=()=>{
-  if(isFrp())return frpHeading(selected)
+  if(isLab())return selected.fallback?fallbackHeading(selected):frpHeading(selected)
   if(editing){
    $('current').innerHTML=`<div class="row eyebrow">${icon('wrench')}${editId?'Edit tool':'Create an operator'}</div><div class="bar titlebar">
     <input id="toolName" class="build-name" aria-label="Operator name" placeholder="myOperator" maxlength="40" autocomplete="off">
@@ -2477,7 +2595,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   }
  }
  const explain=()=>{
-  if(isFrp())return frpExplanation()
+  if(isLab())return selected.fallback?fallbackExplanation():frpExplanation()
   if(mode==='motion')return `<div class="explain panelpad"><section><h3>${native()?'Browser animation':'Frame values'}</h3><p>${native()?'Each subscription to moveBall$ calls element.animate(). The browser draws the intermediate frames. Each natural finish emits once, then completes. A browser cancellation completes that branch without a finish value.':'animationFrames() provides elapsed milliseconds. Normalize to progress from 0 to 1, shape that progress with the selected cubic curve or linear function, then interpolate. The subscriber writes the CSS property.'}</p></section>
   <section><h3>${native()?'Playback policy':'Ownership'}</h3><p>${native()?({sequence:'concat waits for the previous movement to complete before starting the next.',group:'merge starts every movement and waits for all of them to complete.',stagger:'Each timer delays a start by a quarter of the chosen duration relative to the previous start. merge connects those timers together.'})[selected.id]:'Each subscription gets its own frame clock. No sharing is added. An inclusive takeWhile delivers the final value before completion. Zero duration emits the target immediately.'}</p></section><p>Stop unsubscribes. Switching tools resets the preview. The TypeScript includes the ${native()?'native animation adapter':'frame calculation'} and an example subscription for your own markup.</p></div>`
   return `<div class="explain panelpad">${steps.map(([id])=>`<section><h3><code>${id}</code> · ${ops[id].title}</h3><p>${ops[id].why}</p></section>`).join('')}
@@ -2486,8 +2604,8 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  const events=()=>`<div class="tablewrap"><table><thead><tr><th>Stage</th><th>Values @ time (ms)</th><th>End (ms)</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><code>${i?i+'. ':''}${r.name}</code></td><td><code>${r.events.map(e=>e.value+'@'+e.time).join(', ')||'—'}</code></td><td>${r.end.kind} @ ${r.end.time}</td></tr>`).join('')}</tbody></table></div>`
  const drawDetails=()=>{
   const isMotion=mode==='motion'
-  const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isFrp()){filename=selected.name;runCode=frpDownloads[selected.name] ?? frpDownloads.ballPosition}
+  const tabs=isMotion||isLab()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
+  if(isLab()){filename=selected.name;runCode=selected.fallback?fallbackDownload:(frpDownloads[selected.name] ?? frpDownloads.ballPosition)}
   else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
@@ -2500,9 +2618,9 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
   const section=selected.name==='integral'?'integral-in-rxjs':selected.name==='followSpring'?'follow-mouse-on-spring-motion':'snapshot-and-hold-in-rxjs'
-  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  $('notes').innerHTML=selected.fallback&&!editing?`RxJS 7.8.2 · Private connection · ${link(repo+'/tree/main/fallback','Fallback operators')}`:isLab()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
- const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
+ const render=()=>{list();title();if(isLab()){if(selected.fallback)fallbackView();else frpView()}else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide
  $('new').onclick=()=>{
   if(finder.active()){
@@ -2540,12 +2658,12 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
   if(prevWidth===innerWidth)return
   if(finder.active())return
   prevWidth=innerWidth
-  if(isFrp())return
+  if(isLab())return
   stop()
   if(mode==='operators'){numericView()}else{motionView();drawDetails()}
  })
  window.addEventListener('pagehide',stop)
- window.addEventListener('pageshow',e=>{if(e.persisted && isFrp() && !finder.active())frpView()})
+ window.addEventListener('pageshow',e=>{if(e.persisted && isLab() && !finder.active())selected.fallback?fallbackView():frpView()})
  const finder=createFinder({
   onVisibilityChange:open=>{
     stop()
@@ -2553,7 +2671,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
     $('new').innerHTML=open&&editing?'Return to draft':icon('plus')+'New tool'
     list()
     if(!open){
-      if(isFrp()){frpView();drawDetails()}
+      if(isLab()){if(selected.fallback)fallbackView();else frpView();drawDetails()}
       else if(mode==='motion'){motionView();drawDetails()}
       else numericView()
     }
@@ -2575,7 +2693,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
     }
   }
  })
- const frpRoute=()=>frpEntries.find(t=>'#'+t.id===location.hash)
+ const frpRoute=()=>[...frpEntries,fallbackEntry].find(t=>'#'+t.id===location.hash)
  choose(frpRoute()||presets[0],false)
  finder.start()
  window.addEventListener('hashchange',()=>{
