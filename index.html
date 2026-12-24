@@ -378,6 +378,78 @@ dialog .error,#invalid{color:#ad1343}
  #frpReset{padding:6px}
  #frpReset svg{display:none}
 }
+
+/* Rate, interval and motion experiments */
+.frp-heading .headname{flex:1 0 auto}
+.frp-rates,.spring-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.frp-rates{gap:26px;margin:18px 0}
+.frp-rates label,.spring-controls label{font-size:.89rem;font-weight:600}
+.frp-rates output,.spring-controls output{float:right;color:var(--sea);font:600 .9rem/1.5 var(--mono)}
+.frp-rates input,.spring-controls input{display:block;width:100%;margin:6px 0 0;accent-color:var(--sea);padding:0;height:24px}
+#frpPreview{font-size:.94rem}
+.frp-history{table-layout:fixed;font-family:var(--mono)}
+.frp-history th,.frp-history td{text-align:right;padding:7px 20px}
+.frp-history th{font:600 .81rem/1.4 Arial,sans-serif;color:var(--muted);border-top:1px solid var(--line)}
+.frp-history th:first-child,.frp-history td:first-child{text-align:left;width:14%}
+.frp-history tr:last-child td{background:var(--rose);color:var(--pink);font-weight:600;border:0}
+.spring-lab{display:grid;grid-template-columns:minmax(0,1fr) 268px}
+.spring-motion{background:#122939;color:#dae8f4;display:grid;grid-template-rows:auto minmax(228px,1fr) auto;min-width:0}
+.spring-heading,.spring-controls{padding:18px}
+.spring-heading{font-size:.93rem;gap:5px}
+#runState{color:#70e7d2;font:500 .79rem var(--mono)}
+#field,#graph{display:block;width:100%}
+#field{height:100%;min-height:228px;touch-action:none;cursor:crosshair;outline-offset:-4px}
+.spring-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff24;padding:14px 0}
+.spring-metrics>div{font-size:.8rem;padding:0 12px;min-width:0}
+.spring-metrics>div+div{border-left:1px solid #ffffff24}
+.spring-metrics output{display:block;color:#fff;font:500 1.02rem/1.7 var(--mono);overflow-wrap:anywhere}
+.spring-metrics small{font-size:.74rem;color:#b3cbda}
+.spring-metrics #distance{color:#70e7d2}
+.spring-controls{display:flex;flex-direction:column;gap:12px}
+.spring-controls .settings{gap:2px;padding:3px;background:var(--sheet);border-radius:9px}
+.spring-controls .settings button{padding:8px 4px;font-size:.81rem;flex:1}
+.spring-controls .settings button[aria-pressed=true]{color:var(--sea);background:white;box-shadow:0 1px 4px #1113}
+.spring-controls .hint{font-size:.86rem;margin:0;line-height:1.45}
+.spring-buttons{margin-top:auto;gap:6px}
+.spring-buttons button{font-size:.85rem;padding:9px 4px}
+.spring-buttons #step{grid-column:1/-1;background:var(--sheet)}
+.spring-chart{padding:14px 18px 6px;border-top:1px solid var(--line)}
+.spring-chart .row{font-size:.83rem;gap:14px}
+.spring-chart .row span:before{display:inline-block;content:"";width:18px;border-top:3px solid var(--pink);vertical-align:middle;margin-right:6px}
+.spring-chart .row span:last-child:before{border-top:2px dashed #006c61}
+#graph{height:136px;margin-top:5px}
+@media(max-width:1100px){
+ .spring-lab{grid-template-columns:minmax(0,1fr) 235px}
+ .spring-controls{padding:12px}
+ .spring-metrics>div{font-size:.75rem;padding:0 6px}
+}
+@media(max-width:990px){
+ .spring-lab{display:block}
+ #field{height:230px}
+ .spring-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px 20px}
+ .spring-controls .settings{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .frp-rates{gap:14px}
+ .frp-rates label,.spring-controls label{display:grid;gap:2px}
+ .frp-history th,.frp-history td{padding:8px 6px;font-size:.78rem}
+ .spring-heading,.spring-chart{padding:12px}
+ .spring-controls .hint,.spring-buttons{grid-column:1/-1}
+ .spring-buttons{grid-template-columns:repeat(3,minmax(0,1fr));grid-row:1}
+ .spring-buttons #step{grid-column:auto}
+ .spring-metrics>div{padding:0 6px}
+ .spring-metrics output{font-size:.87rem}
+}
+@media(max-width:450px){
+ .spring-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:7px;padding:8px 0}
+ .spring-metrics output{display:inline-block;margin-left:7px}
+ .spring-metrics>div{display:flex;align-items:baseline;flex-wrap:wrap}
+ .spring-metrics small{margin-left:0;flex-basis:100%}
+ .spring-metrics>div{padding:0 14px}
+ .spring-metrics>div:nth-child(3){border-left:0}
+ .frp-history th,.frp-history td{padding:7px 4px;font-size:.75rem}
+ .spring-buttons button{font-size:.8rem}
+}
 </style>
 </head>
 <body>
@@ -1186,7 +1258,7 @@ function findIntentions(classes, query = '', dimension = '') {
 const frpTools=((exports,require)=>{
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ballPosition = exports.hold = exports.snapshot = void 0;
+exports.connectSpring = exports.distanceTravelled = exports.followSpring = exports.frameSeconds = exports.advance = exports.step = exports.ballPosition = exports.integral = exports.integralStep = exports.hold = exports.snapshot = void 0;
 const rxjs_1 = require("rxjs");
 /** Read the latest report at each trigger. Ignore triggers until the first report. */
 const snapshot = (value$) => trigger$ => trigger$.pipe((0, rxjs_1.withLatestFrom)(value$), (0, rxjs_1.map)(([, value]) => value));
@@ -1194,18 +1266,96 @@ exports.snapshot = snapshot;
 /** Share one current value, starting over if the last observer leaves before completion. */
 const hold = (initial) => events$ => events$.pipe((0, rxjs_1.startWith)(initial), (0, rxjs_1.shareReplay)({ bufferSize: 1, refCount: true }));
 exports.hold = hold;
+/** One rectangular integration step. Also usable inside a feedback calculation. */
+const integralStep = (previous, value, dt) => {
+    if (!Number.isFinite(value) || !Number.isFinite(dt) || dt < 0) {
+        throw new RangeError('Expected a finite rate and nonnegative finite seconds');
+    }
+    const next = previous + value * dt;
+    if (!Number.isFinite(next))
+        throw new RangeError('Integral outside the finite number range');
+    return next;
+};
+exports.integralStep = integralStep;
+/** Emit one updated total per interval. Each observer starts with its own seed. */
+const integral = (initial = 0) => {
+    if (!Number.isFinite(initial))
+        throw new RangeError('Expected a finite initial value');
+    return (0, rxjs_1.scan)((previous, { value, dt }) => (0, exports.integralStep)(previous, value, dt), initial);
+};
+exports.integral = integral;
 /** The pointer supplies the position. Only a click selects it. */
 const ballPosition = (mousePosition$, mouseClick$, home) => mouseClick$.pipe((0, exports.snapshot)(mousePosition$), (0, exports.hold)(home));
 exports.ballPosition = ballPosition;
+// Unit mass. The new velocity moves the ball (semi-implicit Euler).
+const step = (s, target, spring, dt) => {
+    const { k, damping } = spring;
+    const ax = k * (target.x - s.x) - damping * s.vx;
+    const ay = k * (target.y - s.y) - damping * s.vy;
+    const vx = (0, exports.integralStep)(s.vx, ax, dt);
+    const vy = (0, exports.integralStep)(s.vy, ay, dt);
+    return { x: (0, exports.integralStep)(s.x, vx, dt), y: (0, exports.integralStep)(s.y, vy, dt), vx, vy };
+};
+exports.step = step;
+// Subdivide each frame, keeping the target fixed until the next frame arrives.
+const advance = (s, target, spring, dt) => {
+    if (!Number.isFinite(dt) || dt < 0)
+        throw new RangeError('Expected nonnegative finite seconds');
+    const count = Math.max(1, Math.ceil(dt * 480));
+    const h = dt / count;
+    let next = s;
+    for (let i = 0; i < count; i++)
+        next = (0, exports.step)(next, target, spring, h);
+    return next;
+};
+exports.advance = advance;
+// Cap catch-up after a long gap. A browser frame advances at most 50 ms.
+const frameSeconds = () => (0, rxjs_1.animationFrames)().pipe((0, rxjs_1.map)(frame => frame.elapsed), (0, rxjs_1.pairwise)(), (0, rxjs_1.map)(([before, now]) => Math.min(0.05, (now - before) / 1000)));
+exports.frameSeconds = frameSeconds;
+// Seed both inputs so the ball can move before the first pointer event.
+// One scan keeps velocity and position together across feedback steps.
+const followSpring = (target$, spring$, initial, seconds$ = (0, exports.frameSeconds)()) => {
+    const home = { ...initial, dt: 0 };
+    return seconds$.pipe((0, rxjs_1.withLatestFrom)(target$, spring$), (0, rxjs_1.scan)((state, [dt, target, spring]) => ({
+        ...(0, exports.advance)(state, target, spring, dt), dt
+    }), home), (0, exports.hold)(home));
+};
+exports.followSpring = followSpring;
+/** Estimate distance in pixels since joining a held frame stream. */
+const distanceTravelled = (frames$) => frames$.pipe((0, rxjs_1.skip)(1), // The initial or replayed frame precedes this observer's first interval.
+(0, rxjs_1.map)(({ vx, vy, dt }) => ({ value: Math.hypot(vx, vy), dt })), (0, exports.integral)(), (0, rxjs_1.startWith)(0));
+exports.distanceTravelled = distanceTravelled;
+// Browser adapter. Position the field relatively and the ball absolutely at (0, 0).
+// Call connectSpring(field, ball, counter) and unsubscribe when the view closes.
+const connectSpring = (field, ball, counter) => {
+    const center = { x: field.clientWidth / 2, y: field.clientHeight / 2 };
+    const pointer$ = (0, rxjs_1.merge)((0, rxjs_1.fromEvent)(field, 'pointermove'), (0, rxjs_1.fromEvent)(field, 'pointerdown')).pipe((0, rxjs_1.map)(event => {
+        const rect = field.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }), (0, rxjs_1.startWith)(center));
+    const settings$ = (0, rxjs_1.of)({ k: 16, damping: 0 }); // Try 8 for critical damping at k = 16.
+    const initial = { x: center.x / 2, y: center.y, vx: 0, vy: 0 };
+    const frames$ = (0, exports.followSpring)(pointer$, settings$, initial);
+    const session = frames$.subscribe(({ x, y }) => {
+        ball.style.transform = 'translate(' + x + 'px, ' + y + 'px) translate(-50%, -50%)';
+    });
+    session.add((0, exports.distanceTravelled)(frames$).subscribe(px => {
+        counter.textContent = px.toFixed(1) + ' px';
+    }));
+    return session;
+};
+exports.connectSpring = connectSpring;
 
 return exports
 })({},id=>id==='rxjs/testing'?rxjs.testing:rxjs)
-const frpDownload="import {\n  map, shareReplay, startWith, withLatestFrom,\n  type MonoTypeOperatorFunction, type Observable, type OperatorFunction\n} from 'rxjs'\n\n/** Read the latest report at each trigger. Ignore triggers until the first report. */\nexport const snapshot = <V>(value$: Observable<V>): OperatorFunction<unknown, V> =>\n  trigger$ => trigger$.pipe(\n    withLatestFrom(value$),\n    map(([, value]) => value)\n  )\n\n/** Share one current value, starting over if the last observer leaves before completion. */\nexport const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>\n  events$ => events$.pipe(\n    startWith(initial),\n    shareReplay({ bufferSize: 1, refCount: true })\n  )\n\nexport type Position = Readonly<{ x: number, y: number }>\n\n/** The pointer supplies the position. Only a click selects it. */\nexport const ballPosition = (\n  mousePosition$: Observable<Position>,\n  mouseClick$: Observable<unknown>,\n  home: Position\n): Observable<Position> =>\n  mouseClick$.pipe(\n    snapshot(mousePosition$),\n    hold(home)\n  )\n\nimport { Subject, sample } from 'rxjs'\n\n// A scripted mouse makes the order of reports and clicks reproducible.\nconst mousePosition$ = new Subject<Position>()\nconst mouseClick$ = new Subject<void>()\nconst home = { x: 50, y: 50 }\nconst a = { x: 20, y: 30 }\nconst b = { x: 78, y: 25 }\n\nconst ball$ = ballPosition(mousePosition$, mouseClick$, home)\nconst first = ball$.subscribe(p => console.log('First display', p))\nconst selections = mouseClick$.pipe(snapshot(mousePosition$))\n  .subscribe(p => console.log('snapshot', p))\nconst samples = mousePosition$.pipe(sample(mouseClick$))\n  .subscribe(p => console.log('sample', p))\n\nmouseClick$.next()       // No position yet. The ball stays at Home.\nmousePosition$.next(a)\nmouseClick$.next()       // Both snapshot and sample emit A.\nmouseClick$.next()       // Only snapshot emits A again.\nmousePosition$.next(b)   // The ball stays at A.\nconst late = ball$.subscribe(p => console.log('Second display', p)) // A\nmouseClick$.next()       // Both displays now receive B.\n\nlate.unsubscribe()\nfirst.unsubscribe()\nselections.unsubscribe()\nsamples.unsubscribe()\n"
+const frpDownloads={"ballPosition":"import {\n  map, scan, shareReplay, startWith, withLatestFrom,\n  type MonoTypeOperatorFunction, type Observable, type OperatorFunction, Subject, sample\n} from 'rxjs'\n\n/** Read the latest report at each trigger. Ignore triggers until the first report. */\nexport const snapshot = <V>(value$: Observable<V>): OperatorFunction<unknown, V> =>\n  trigger$ => trigger$.pipe(\n    withLatestFrom(value$),\n    map(([, value]) => value)\n  )\n\n/** Share one current value, starting over if the last observer leaves before completion. */\nexport const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>\n  events$ => events$.pipe(\n    startWith(initial),\n    shareReplay({ bufferSize: 1, refCount: true })\n  )\n\n/** Use this rate for the supplied interval. dt is elapsed time in seconds. */\nexport type TimedValue = Readonly<{ value: number, dt: number }>\n\n/** One rectangular integration step. Also usable inside a feedback calculation. */\nexport const integralStep = (previous: number, value: number, dt: number): number => {\n  if (!Number.isFinite(value) || !Number.isFinite(dt) || dt < 0) {\n    throw new RangeError('Expected a finite rate and nonnegative finite seconds')\n  }\n  const next = previous + value * dt\n  if (!Number.isFinite(next)) throw new RangeError('Integral outside the finite number range')\n  return next\n}\n\n/** Emit one updated total per interval. Each observer starts with its own seed. */\nexport const integral = (initial = 0): OperatorFunction<TimedValue, number> => {\n  if (!Number.isFinite(initial)) throw new RangeError('Expected a finite initial value')\n  return scan((previous, { value, dt }) => integralStep(previous, value, dt), initial)\n}\n\nexport type Position = Readonly<{ x: number, y: number }>\n\n/** The pointer supplies the position. Only a click selects it. */\nexport const ballPosition = (\n  mousePosition$: Observable<Position>,\n  mouseClick$: Observable<unknown>,\n  home: Position\n): Observable<Position> =>\n  mouseClick$.pipe(\n    snapshot(mousePosition$),\n    hold(home)\n  )\n\n// A scripted mouse makes the order of reports and clicks reproducible.\nconst mousePosition$ = new Subject<Position>()\nconst mouseClick$ = new Subject<void>()\nconst home = { x: 50, y: 50 }\nconst a = { x: 20, y: 30 }\nconst b = { x: 78, y: 25 }\n\nconst ball$ = ballPosition(mousePosition$, mouseClick$, home)\nconst first = ball$.subscribe(p => console.log('First display', p))\nconst selections = mouseClick$.pipe(snapshot(mousePosition$))\n  .subscribe(p => console.log('snapshot', p))\nconst samples = mousePosition$.pipe(sample(mouseClick$))\n  .subscribe(p => console.log('sample', p))\n\nmouseClick$.next()       // No position yet. The ball stays at Home.\nmousePosition$.next(a)\nmouseClick$.next()       // Both snapshot and sample emit A.\nmouseClick$.next()       // Only snapshot emits A again.\nmousePosition$.next(b)   // The ball stays at A.\nconst late = ball$.subscribe(p => console.log('Second display', p)) // A\nmouseClick$.next()       // Both displays now receive B.\n\nlate.unsubscribe()\nfirst.unsubscribe()\nselections.unsubscribe()\nsamples.unsubscribe()\n","integral":"import {\n  map, scan, shareReplay, startWith, withLatestFrom,\n  type MonoTypeOperatorFunction, type Observable, type OperatorFunction, from\n} from 'rxjs'\n\n/** Read the latest report at each trigger. Ignore triggers until the first report. */\nexport const snapshot = <V>(value$: Observable<V>): OperatorFunction<unknown, V> =>\n  trigger$ => trigger$.pipe(\n    withLatestFrom(value$),\n    map(([, value]) => value)\n  )\n\n/** Share one current value, starting over if the last observer leaves before completion. */\nexport const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>\n  events$ => events$.pipe(\n    startWith(initial),\n    shareReplay({ bufferSize: 1, refCount: true })\n  )\n\n/** Use this rate for the supplied interval. dt is elapsed time in seconds. */\nexport type TimedValue = Readonly<{ value: number, dt: number }>\n\n/** One rectangular integration step. Also usable inside a feedback calculation. */\nexport const integralStep = (previous: number, value: number, dt: number): number => {\n  if (!Number.isFinite(value) || !Number.isFinite(dt) || dt < 0) {\n    throw new RangeError('Expected a finite rate and nonnegative finite seconds')\n  }\n  const next = previous + value * dt\n  if (!Number.isFinite(next)) throw new RangeError('Integral outside the finite number range')\n  return next\n}\n\n/** Emit one updated total per interval. Each observer starts with its own seed. */\nexport const integral = (initial = 0): OperatorFunction<TimedValue, number> => {\n  if (!Number.isFinite(initial)) throw new RangeError('Expected a finite initial value')\n  return scan((previous, { value, dt }) => integralStep(previous, value, dt), initial)\n}\n\nexport type Position = Readonly<{ x: number, y: number }>\n\n/** The pointer supplies the position. Only a click selects it. */\nexport const ballPosition = (\n  mousePosition$: Observable<Position>,\n  mouseClick$: Observable<unknown>,\n  home: Position\n): Observable<Position> =>\n  mouseClick$.pipe(\n    snapshot(mousePosition$),\n    hold(home)\n  )\n\n// Velocity in px/s over intervals of unequal length. Start 10 px from the origin.\nconst velocity$ = from([\n  { value: 4, dt: 0.5 },\n  { value: 4, dt: 1 },\n  { value: -2, dt: 0.5 }\n])\n\nvelocity$.pipe(integral(10)).subscribe(x => console.log('Position in px', x))\n// 12, 16, 15. The seed itself produces no notification.\n","followSpring":"import {\n  map, scan, shareReplay, startWith, withLatestFrom,\n  type MonoTypeOperatorFunction, type Observable, type OperatorFunction, animationFrames, fromEvent,\n  merge, of, pairwise, skip\n} from 'rxjs'\n\n/** Read the latest report at each trigger. Ignore triggers until the first report. */\nexport const snapshot = <V>(value$: Observable<V>): OperatorFunction<unknown, V> =>\n  trigger$ => trigger$.pipe(\n    withLatestFrom(value$),\n    map(([, value]) => value)\n  )\n\n/** Share one current value, starting over if the last observer leaves before completion. */\nexport const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>\n  events$ => events$.pipe(\n    startWith(initial),\n    shareReplay({ bufferSize: 1, refCount: true })\n  )\n\n/** Use this rate for the supplied interval. dt is elapsed time in seconds. */\nexport type TimedValue = Readonly<{ value: number, dt: number }>\n\n/** One rectangular integration step. Also usable inside a feedback calculation. */\nexport const integralStep = (previous: number, value: number, dt: number): number => {\n  if (!Number.isFinite(value) || !Number.isFinite(dt) || dt < 0) {\n    throw new RangeError('Expected a finite rate and nonnegative finite seconds')\n  }\n  const next = previous + value * dt\n  if (!Number.isFinite(next)) throw new RangeError('Integral outside the finite number range')\n  return next\n}\n\n/** Emit one updated total per interval. Each observer starts with its own seed. */\nexport const integral = (initial = 0): OperatorFunction<TimedValue, number> => {\n  if (!Number.isFinite(initial)) throw new RangeError('Expected a finite initial value')\n  return scan((previous, { value, dt }) => integralStep(previous, value, dt), initial)\n}\n\nexport type Position = Readonly<{ x: number, y: number }>\n\n/** The pointer supplies the position. Only a click selects it. */\nexport const ballPosition = (\n  mousePosition$: Observable<Position>,\n  mouseClick$: Observable<unknown>,\n  home: Position\n): Observable<Position> =>\n  mouseClick$.pipe(\n    snapshot(mousePosition$),\n    hold(home)\n  )\n\n// Follow Mouse on Spring Motion · Gergely Patai, https://youtu.be/_BICQhz6tkM?t=550\n\nexport type Motion = Readonly<Position & { vx: number, vy: number }>\nexport type Frame = Readonly<Motion & { dt: number }>\nexport type Spring = Readonly<{ k: number, damping: number }>\n\n// Unit mass. The new velocity moves the ball (semi-implicit Euler).\nexport const step = (s: Motion, target: Position, spring: Spring, dt: number): Motion => {\n  const { k, damping } = spring\n  const ax = k * (target.x - s.x) - damping * s.vx\n  const ay = k * (target.y - s.y) - damping * s.vy\n  const vx = integralStep(s.vx, ax, dt)\n  const vy = integralStep(s.vy, ay, dt)\n  return { x: integralStep(s.x, vx, dt), y: integralStep(s.y, vy, dt), vx, vy }\n}\n\n// Subdivide each frame, keeping the target fixed until the next frame arrives.\nexport const advance = (s: Motion, target: Position, spring: Spring, dt: number): Motion => {\n  if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Expected nonnegative finite seconds')\n  const count = Math.max(1, Math.ceil(dt * 480))\n  const h = dt / count\n  let next = s\n  for (let i = 0; i < count; i++) next = step(next, target, spring, h)\n  return next\n}\n\n// Cap catch-up after a long gap. A browser frame advances at most 50 ms.\nexport const frameSeconds = () => animationFrames().pipe(\n  map(frame => frame.elapsed),\n  pairwise(),\n  map(([before, now]) => Math.min(0.05, (now - before) / 1000))\n)\n\n// Seed both inputs so the ball can move before the first pointer event.\n// One scan keeps velocity and position together across feedback steps.\nexport const followSpring = (\n  target$: Observable<Position>,\n  spring$: Observable<Spring>,\n  initial: Motion,\n  seconds$: Observable<number> = frameSeconds()\n): Observable<Frame> => {\n  const home = { ...initial, dt: 0 }\n  return seconds$.pipe(\n    withLatestFrom(target$, spring$),\n    scan((state, [dt, target, spring]) => ({\n      ...advance(state, target, spring, dt), dt\n    }), home),\n    hold(home)\n  )\n}\n\n/** Estimate distance in pixels since joining a held frame stream. */\nexport const distanceTravelled = (frames$: Observable<Frame>): Observable<number> =>\n  frames$.pipe(\n    skip(1), // The initial or replayed frame precedes this observer's first interval.\n    map(({ vx, vy, dt }) => ({ value: Math.hypot(vx, vy), dt })),\n    integral(),\n    startWith(0)\n  )\n\n// Browser adapter. Position the field relatively and the ball absolutely at (0, 0).\n// Call connectSpring(field, ball, counter) and unsubscribe when the view closes.\nexport const connectSpring = (field: HTMLElement, ball: HTMLElement, counter: HTMLElement) => {\n  const center = { x: field.clientWidth / 2, y: field.clientHeight / 2 }\n  const pointer$ = merge(\n    fromEvent<PointerEvent>(field, 'pointermove'),\n    fromEvent<PointerEvent>(field, 'pointerdown')\n  ).pipe(\n    map(event => {\n      const rect = field.getBoundingClientRect()\n      return { x: event.clientX - rect.left, y: event.clientY - rect.top }\n    }),\n    startWith(center)\n  )\n  const settings$ = of({ k: 16, damping: 0 }) // Try 8 for critical damping at k = 16.\n  const initial = { x: center.x / 2, y: center.y, vx: 0, vy: 0 }\n  const frames$ = followSpring(pointer$, settings$, initial)\n  const session = frames$.subscribe(({ x, y }) => {\n    ball.style.transform = 'translate(' + x + 'px, ' + y + 'px) translate(-50%, -50%)'\n  })\n  session.add(distanceTravelled(frames$).subscribe(px => {\n    counter.textContent = px.toFixed(1) + ' px'\n  }))\n  return session\n}\n"}
 // Namespaced IDs keep local numeric tools named "hold" or "snapshot" available.
 const frpEntries = [
   ['snapshot', 'Read on every trigger', 'Choose a position, then click twice without moving. Compare snapshot with sample.', 'withLatestFrom selection'],
   ['hold', 'Remember the latest value', 'Send a position, then connect another display. Both displays share the same remembered value.', 'startWith shareReplay late subscriber replay'],
-  ['ballPosition', 'Place the ball on click', 'Move the pointer to aim. Click to place the ball. Move again and connect a second display before the next click.', 'snapshot hold mouse position click']
+  ['integral', 'Accumulate a rate over time', 'Start at 10 px. Keep the velocity the same and double the time. How does the change in position compare?', 'elapsed rate area velocity position time integration'],
+  ['ballPosition', 'Place the ball on click', 'Move the pointer to aim. Click to place the ball. Move again and connect a second display before the next click.', 'snapshot hold mouse position click'],
+  ['followSpring', 'Follow Mouse on Spring Motion', 'Release the ball. Keep the pointer still, then move or tap inside the field. Watch the distance counter as the ball returns to its starting point.', 'integral acceleration velocity position animation frame spring feedback hold damping']
 ].map(([name, title, why, keywords]) => ({
   id: 'frp/' + name, name, group: 'FRP Combinators', frp: true, title, why, keywords
 }))
@@ -1213,24 +1363,36 @@ const frpEntries = [
 function frpHeading(t) {
   const others = frpEntries.filter(entry => entry !== t)
   $('current').innerHTML = `<div class="row eyebrow">${icon('branch')}FRP Combinators</div>
-    <div class="bar titlebar"><div class="row headname"><h1>${t.name}<em>()</em></h1>${star(t)}</div>
+    <div class="bar titlebar frp-heading"><div class="row headname"><h1>${t.name}<em>()</em></h1>${star(t)}</div>
     <div class="settings">${others.map(entry => `<button class="light" data-select="${entry.id}">${entry.name}()</button>`).join('')}</div></div>
     <p class="desc">${t.why}</p>`
 }
 
 function frpExplanation() {
+  if (selected.name === 'followSpring') return springExplanation()
+  if (selected.name === 'integral') return `<div class="explain panelpad">
+    <section><h3>How much changed during this interval?</h3>
+    <p>Multiply velocity in pixels per second by the supplied seconds. Add that change to the previous position. A negative velocity moves the point back. A zero duration emits the same total again.</p></section>
+    <section><h3>Who supplies time?</h3>
+    <p>Each input carries its own <code>dt</code>. Waiting between button presses has no effect. Each subscription runs its own <code>scan</code> from 10 px. The seed produces no notification. Reset closes this subscription and starts a fresh one.</p></section>
+    <section><h3>From one integral to two</h3>
+    <p>In <a href="#frp/followSpring">Follow Mouse on Spring Motion</a>, acceleration changes velocity. Velocity changes position. The new position determines the next pull.</p></section>
+    <p><b>HOLD remembers the latest value. INTEGRAL remembers the accumulated effect of a value over time.</b></p>
+  </div>`
   return `<div class="explain panelpad">
     <section><h3>snapshot · What did the click select?</h3>
     <p><code>withLatestFrom</code> waits for a position. Each later click reads that position again, even without movement. <code>sample</code> needs a fresh report between clicks. A click before the first report selects nothing. The click source controls snapshot’s completion.</p></section>
     <section><h3>hold · What can a new display see?</h3>
     <p><code>startWith</code> gives the first display Home. <code>shareReplay</code> gives a later display the latest selection immediately. The first display stays connected until you reset or leave. Disconnecting the last display clears this live session. Successful completion would retain the last value.</p></section>
     <section><h3>Try the ball</h3><p>Choose A, click, then choose B. Connect display 2. It receives A because the pointer has moved but no click has selected B yet. A click on the field reports its location if needed before selecting it. The Click button sends just the trigger.</p></section>
-    <p>Explore <a href="#intentions/C12">Snapshotting</a>, <a href="#intentions/T09">Sampling</a> and <a href="#intentions/C15">Multicasting</a>. The TypeScript download includes both combinators and a reproducible ball example.</p>
+    <p>Explore <a href="#intentions/C12">Snapshotting</a>, <a href="#intentions/T09">Sampling</a> and <a href="#intentions/C15">Multicasting</a>. The TypeScript download includes all three combinators and a reproducible ball example.</p>
   </div>`
 }
 
 function frpView() {
   stop()
+  if (selected.name === 'integral') return integralView()
+  if (selected.name === 'followSpring') return springView()
   const { Subject, Subscription, fromEvent, sample } = rxjs
   const { snapshot, hold, ballPosition } = frpTools
   const isSnapshot = selected.name === 'snapshot'
@@ -1364,6 +1526,347 @@ function frpView() {
   on('frpReset','click',() => { frpView(); $('frpReset').focus({preventScroll:true}) })
   totals()
   status(isSnapshot ? 'Waiting for a click.' : 'Display 1 received Home.')
+}
+
+function integralView() {
+  const { Subject, Subscription, fromEvent, zip } = rxjs
+  const group = connection = new Subscription()
+  const on = (id, event, fn) => group.add(fromEvent($(id), event).subscribe(fn))
+  $('bench').innerHTML = `<section class="panel frp-panel frp-integral">
+    <div class="panelpad">
+      <div class="bar"><code class="frp-pipe">velocity$.pipe(integral(10))</code>${action('frpReset','reset','Reset','plain')}</div>
+      <div class="frp-rates">
+        <label>Velocity <output id="velocityOut" for="velocity"></output>
+          <input type="range" id="velocity" min="-8" max="8" step="1" value="4"></label>
+        <label>Interval <output id="secondsOut" for="seconds"></output>
+          <input type="range" id="seconds" min="0" max="2" step="0.25" value="0.5"></label>
+      </div>
+      <div class="bar">
+        <span class="mono" id="frpPreview"></span>
+        <div class="settings">${action('frpExample','','Run example','light')}${action('frpAdd','plus','Add interval','solid')}</div>
+      </div>
+      <p class="hint">Run the three intervals from CF-21, or choose your own. Only the supplied seconds count.</p>
+    </div>
+    <div class="frp-stats">
+      <div><span>Elapsed</span><strong id="frpElapsed"></strong></div>
+      <div><span>Position</span><strong id="frpPosition"></strong></div>
+      <div><span>Emissions</span><strong id="frpEmissions"></strong></div>
+    </div>
+    <table aria-label="Last five intervals" class="frp-history">
+      <thead><tr><th>Step</th><th>Velocity<br>px/s</th><th>Time<br>s</th><th>Change<br>px</th><th>Position<br>px</th></tr></thead>
+      <tbody id="frpRows"></tbody>
+    </table>
+    <div class="frp-foot" id="frpResult" role="status"></div>
+  </section>`
+
+  const input$ = new Subject()
+  const read = () => ({ value: +$('velocity').value, dt: +$('seconds').value })
+  let observer, x, elapsed, count
+  function preview() {
+    const { value, dt } = read()
+    $('velocityOut').value = value + ' px/s'
+    $('secondsOut').value = dt + ' s'
+    $('frpPreview').textContent = `Next · ${x} + (${value} × ${dt}) = ${x + value * dt} px`
+  }
+  function update() {
+    $('frpElapsed').textContent = elapsed + ' s'
+    $('frpPosition').textContent = x + ' px'
+    $('frpEmissions').textContent = count
+    $('frpResult').textContent = count ? `Step ${count} · Position ${x} px after ${elapsed} s.` :
+      '10 px is the starting position. No interval has arrived yet.'
+    preview()
+  }
+  function send(value, dt) {
+    input$.next({ value, dt })
+  }
+  function reset() {
+    observer?.unsubscribe()
+    x = 10
+    count = elapsed = 0
+    $('frpRows').replaceChildren()
+    // Pair every input with the single result it produces for the history table.
+    observer = zip(input$, input$.pipe(frpTools.integral(x))).subscribe(([interval, next]) => {
+      const change = next - x
+      elapsed += interval.dt
+      x = next
+      const rows = $('frpRows')
+      const row = rows.insertRow()
+      for (const n of [++count, interval.value, interval.dt, change, x]) row.insertCell().textContent = n
+      if (rows.rows.length > 5) rows.deleteRow(0)
+      update()
+    })
+    group.add(observer)
+    update()
+  }
+  on('velocity', 'input', preview)
+  on('seconds', 'input', preview)
+  on('frpAdd', 'click', () => {
+    const { value, dt } = read()
+    send(value, dt)
+  })
+  on('frpExample', 'click', () => {
+    reset()
+    send(4, 0.5)
+    send(4, 1)
+    send(-2, 0.5)
+  })
+  on('frpReset', 'click', () => {
+    $('velocity').value = 4
+    $('seconds').value = 0.5
+    reset()
+  })
+  reset()
+}
+
+function springExplanation() {
+  return `<div class="explain panelpad">
+    <section><h3>Why does the ball pass the target?</h3>
+    <p>In ${link('https://www.youtube.com/watch?v=_BICQhz6tkM&t=550s', 'Patai’s undamped example')}, the pull is proportional to the gap. At the first crossing the pull is zero, yet the ball is moving fastest. Compare Critical after pulling back. Damping now removes energy from the motion.</p></section>
+    <section><h3>One clock, two integrations</h3>
+    <p>The frame clock keeps running when the pointer stops. <code>withLatestFrom</code> samples the target and settings while retaining the elapsed seconds. Inside <code>scan</code>, two calls to <code>integralStep</code> per axis update velocity and then position. That position determines the next pull. The browser clock caps long gaps at 50 ms. Each frame is divided into steps of at most 1/480 s.</p></section>
+    <section><h3>Position and distance</h3>
+    <p>The plot shows horizontal position relative to the center. The view zooms out to fit the orbit. Distance counts movement in every direction. The odometer sends the speed at each frame’s end and the frame duration to <a href="#frp/integral">integral()</a>. This approximates the length of the path in pixels.</p></section>
+    <section><h3>Who remembers the motion?</h3>
+    <p><code>hold</code> shares the current frame with the field, graph and odometer. Pause disconnects the frame clock and keeps the state. Pull back starts from rest with your settings. Leaving the tool closes the session.</p></section>
+  </div>`
+}
+
+function springView() {
+  const { BehaviorSubject, Subject, Subscription, fromEvent, merge, EMPTY, switchMap, map } = rxjs
+  const owned = connection = new Subscription()
+  const on = (el, event, fn) => owned.add(fromEvent(el, event).subscribe(fn))
+  $('bench').innerHTML = `<section class="panel spring-panel">
+    <div class="spring-lab">
+      <div class="spring-motion">
+        <div class="bar spring-heading"><span><b>Follow Mouse on Spring Motion</b></span><span id="runState" role="status"></span></div>
+        <canvas id="field" tabindex="0" aria-label="Move the spring target with the pointer, touch or arrow keys. Dots show the recent path."></canvas>
+        <div class="spring-metrics">
+          <div>Acceleration<output id="accel" aria-live="off"></output><small>px/s² · x</small></div>
+          <div>Velocity<output id="speed" aria-live="off"></output><small>px/s · x</small></div>
+          <div>Position<output id="position" aria-live="off"></output><small>px · x</small></div>
+          <div>Distance<output id="distance" aria-live="off"></output><small>px · total</small></div>
+        </div>
+      </div>
+      <div class="spring-controls">
+        <div class="settings" role="group" aria-label="Spring response">
+          <button data-d="0">Patai</button><button data-d="0.2">Bouncy</button><button data-d="1">Critical</button>
+        </div>
+        <label>Strength <output id="strengthOut" for="strength"></output>
+          <input id="strength" type="range" min="1" max="100" step="1" value="16"></label>
+        <label>Damping ratio <output id="ratioOut" for="ratio"></output>
+          <input id="ratio" type="range" min="0" max="1.2" step="0.01" value="0"></label>
+        <p class="hint" id="policy"></p>
+        <div class="spring-buttons">
+          ${action('play', '', 'Release ball', 'solid')}
+          ${action('restart', '', 'Pull back', 'light')}
+          ${action('step', '', 'Step 1/60 s', 'plain')}
+        </div>
+      </div>
+    </div>
+    <div class="spring-chart">
+      <div class="bar"><h3>Horizontal position (px)</h3><div class="row"><span>Ball</span><span>Target</span></div></div>
+      <canvas id="graph" role="img" aria-label="Ball and target positions in pixels over six seconds of simulated time"></canvas>
+    </div>
+  </section>`
+
+  const target$ = new BehaviorSubject({ x: 0, y: 0 })
+  const tuning$ = new BehaviorSubject({ k: 16, damping: 0 })
+  const play$ = new BehaviorSubject(false), steps$ = new Subject()
+  // Step works while paused. Pausing only disconnects the browser clock.
+  const clock$ = merge(play$.pipe(switchMap(run => run ? frpTools.frameSeconds() : EMPTY)), steps$)
+  const field = $('field'), graph = $('graph')
+  let w, h, gw, gh, current, history = [], trail = [], session = null, elapsed = 0, zoom = 1
+  const resize = (el) => {
+    const box = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1)
+    el.width = Math.round(box.width * dpr)
+    el.height = Math.round(box.height * dpr)
+    el.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
+    return [box.width, box.height]
+  }
+
+  function measure() {
+    if (owned.closed || !field.isConnected || !graph.isConnected) return
+    ;[w, h] = resize(field)
+    ;[gw, gh] = resize(graph)
+    if (current) { render(current); plot() }
+  }
+  const circle = (c, x, y, r, fill, stroke, lw = 1) => {
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2)
+    if (fill) { c.fillStyle = fill; c.fill() }
+    if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke() }
+  }
+  const line = (c, from, to, stroke, lw = 1) => {
+    c.strokeStyle = stroke; c.lineWidth = lw; c.beginPath()
+    c.moveTo(...from); c.lineTo(...to); c.stroke()
+  }
+  const number = x => (Math.abs(x) < .05 ? 0 : x).toFixed(1).replace('-', '−')
+
+  function render(s) {
+    current = s
+    const c = field.getContext('2d'), target = target$.value, { k, damping } = tuning$.value
+    const dx = s.x - target.x, dy = s.y - target.y
+    // Fit the orbit predicted for the current target, without constraining the model.
+    const ax = Math.abs(target.x) + Math.hypot(dx, s.vx / Math.sqrt(k))
+    const ay = Math.abs(target.y) + Math.hypot(dy, s.vy / Math.sqrt(k))
+    const fit = Math.min(1, (w / 2 - 29) / Math.max(ax, 1), (h / 2 - 29) / Math.max(ay, 1))
+    zoom = Math.min(fit, zoom + .012)
+    const xx = x => w / 2 + x * zoom, yy = y => h / 2 + y * zoom
+    const x = xx(s.x), y = yy(s.y), a = xx(target.x), b = yy(target.y)
+    c.clearRect(0, 0, w, h)
+    const grid = Math.max(15, 34 * zoom)
+    for (let i = w / 2 % grid; i < w; i += grid) for (let j = h / 2 % grid; j < h; j += grid) circle(c, i, j, 1, '#b6dcdf29')
+    line(c, [w / 2, 0], [w / 2, h], '#97c4ca22')
+    line(c, [0, h / 2], [w, h / 2], '#97c4ca22')
+    for (const p of trail) {
+      const alpha = Math.max(0, 1 - (elapsed - p.time) / .85)
+      circle(c, xx(p.x), yy(p.y), 1 + alpha * 2, 'rgba(255,150,191,' + (.62 * alpha) + ')')
+    }
+    const dist = Math.hypot(x - a, y - b)
+    c.save()
+    c.translate(a, b)
+    c.rotate(Math.atan2(y - b, x - a))
+    const lead = Math.min(20, dist * .20)
+    const coils = Math.max(8, Math.min(15, Math.round(w / 52)))
+    c.lineJoin = 'round'
+    c.lineCap = 'round'
+    c.lineWidth = 2
+    c.strokeStyle = '#abcbce'
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(lead, 0)
+    for (let i = 0; i < coils * 2; i++) {
+      c.lineTo(lead + (dist - 2 * lead) * (i + .5) / (coils * 2), (i % 2 ? 1 : -1) * Math.min(8, dist * .1))
+    }
+    c.lineTo(dist - lead, 0)
+    c.lineTo(dist, 0); c.stroke(); c.restore()
+    const glow = c.createRadialGradient(x - 5, y - 7, 1, x, y, 18)
+    glow.addColorStop(0, '#fff6dd'); glow.addColorStop(.36, '#ff9bbb'); glow.addColorStop(.84, '#ef4389'); glow.addColorStop(1, '#b50956')
+    c.save(); c.shadowColor = '#0a1725aa'; c.shadowOffsetY = 4; c.shadowBlur = 12
+    circle(c, x, y, 16, glow); c.restore()
+    circle(c, a, b, 21, '#48d8c410', '#68e5c8', 1.8)
+    for (let i = 0; i < 4; i++) {
+      const u = Math.cos(i * Math.PI / 2), v = Math.sin(i * Math.PI / 2)
+      line(c, [a + 16 * u, b + 16 * v], [a + 27 * u, b + 27 * v], '#68e5c8', 1.8)
+    }
+    circle(c, a, b, 3.6, '#68e5c8', '#112d3a', 1.5)
+    c.fillStyle = '#b9d2d5'; c.font = '12px ui-monospace,monospace'
+    c.fillText(elapsed.toFixed(2) + ' s', 20, h - 11)
+    if (zoom < .99) { c.textAlign = 'right'; c.fillText('View ' + Math.round(zoom * 100) + '%', w - 20, h - 11); c.textAlign = 'left' }
+    $('accel').value = number(-k * dx - damping * s.vx)
+    $('speed').value = number(s.vx)
+    $('position').value = number(s.x)
+  }
+
+  function record(s) {
+    const p = { time: elapsed, x: s.x, y: s.y, target: target$.value.x }
+    history.push(p)
+    while (history.length > 1 && history[1].time < elapsed - 6) history.shift()
+    if (!trail.length || elapsed - trail.at(-1).time >= .025) trail.push(p)
+    while (trail.length && trail[0].time < elapsed - .85) trail.shift()
+    plot()
+  }
+
+  function plot() {
+    if (!history.length) return
+    const c = graph.getContext('2d'), left = 52, right = gw - 22, top = 13, base = gh - 26
+    if (right <= left) return
+    const start = Math.max(0, elapsed - 6)
+    const range = Math.ceil(history.reduce((max, p) => Math.max(max, Math.abs(p.x), Math.abs(p.target)), 50) / 50) * 50
+    const xx = t => left + (right - left) * (t - start) / 6, yy = x => (top + base) / 2 - (base - top) * x / (2 * range)
+    c.clearRect(0, 0, gw, gh); c.font = '12px -apple-system,Segoe UI,sans-serif'; c.fillStyle = '#51656c'; c.textAlign = 'right'
+    for (const v of [-range, 0, range]) {
+      line(c, [left, yy(v)], [right, yy(v)], v ? '#e3ebeb' : '#cedad9')
+      c.fillText(v + '', left - 8, yy(v) + 4)
+    }
+    c.textAlign = 'center'
+    for (let i = Math.ceil(start); i <= start + 6; i++) {
+      if (gw < 430 && i % 2) continue
+      line(c, [xx(i), top], [xx(i), base], '#dde8e8')
+      c.fillText(i + ' s', xx(i), gh - 6)
+    }
+    c.save(); c.beginPath(); c.rect(left - 3, top - 5, right - left + 7, base - top + 10); c.clip()
+    for (const key of ['target', 'x']) {
+      const pointer = key === 'target', ink = pointer ? '#006c61' : '#bd145a'
+      c.strokeStyle = ink; c.lineWidth = pointer ? 1.7 : 2.3; c.lineJoin = 'round'; c.setLineDash(pointer ? [5, 4] : [])
+      c.beginPath()
+      history.forEach((p, i) => {
+        if (!i) c.moveTo(xx(p.time), yy(p[key]))
+        else {
+          if (pointer) c.lineTo(xx(p.time), yy(history[i - 1][key]))
+          c.lineTo(xx(p.time), yy(p[key]))
+        }
+      })
+      c.stroke()
+      const last = history.at(-1)
+      circle(c, xx(last.time), yy(last[key]), 3.2, ink)
+    }
+    c.restore()
+  }
+
+  function setPlaying(run) {
+    play$.next(run)
+    $('play').textContent = run ? 'Pause' : elapsed ? 'Resume' : 'Release ball'
+    $('step').disabled = run
+    $('runState').textContent = run ? 'Running' : elapsed ? 'Paused' : 'Ready'
+  }
+
+  function launch() {
+    if (session) session.unsubscribe()
+    elapsed = 0; zoom = 1; history = []; trail = []
+    setPlaying(false)
+    target$.next({ x: 0, y: 0 })
+    const initial = { x: -w * .295, y: 0, vx: 0, vy: 0 }
+    const ball$ = frpTools.followSpring(target$, tuning$, initial, clock$)
+    session = new Subscription()
+    owned.add(session)
+    session.add(ball$.subscribe(frame => {
+      elapsed += frame.dt
+      render(frame)
+    }))
+    session.add(ball$.subscribe(record))
+    session.add(frpTools.distanceTravelled(ball$).subscribe(px => {
+      $('distance').value = number(px)
+    }))
+  }
+
+  function configure() {
+    const k = Number($('strength').value), ratio = Number($('ratio').value)
+    tuning$.next({ k, damping: 2 * ratio * Math.sqrt(k) })
+    $('strengthOut').value = k + ' s⁻²'
+    $('ratioOut').value = ratio.toFixed(2)
+    $('bench').querySelectorAll('[data-d]').forEach(el => el.setAttribute('aria-pressed', String(+el.dataset.d === ratio)))
+    $('policy').textContent = ratio === 0 ? 'Patai’s model. With a fixed target, the ball keeps oscillating. One cycle takes about ' + (2 * Math.PI / Math.sqrt(k)).toFixed(2) + ' seconds.' :
+      ratio < 1 ? 'The ball overshoots. Each swing is smaller as damping removes energy.' :
+        ratio === 1 ? 'Critical damping. Released from rest, the ball returns as quickly as possible without overshooting.' :
+          'Overdamping. The ball approaches the target more slowly from rest.'
+    if (current) render(current)
+  }
+  measure(); configure(); launch()
+  const watch = new ResizeObserver(measure); watch.observe(field); watch.observe(graph)
+  owned.add(() => watch.disconnect())
+  on($('play'), 'click', () => setPlaying(!play$.value))
+  on($('restart'), 'click', launch)
+  on($('step'), 'click', () => { steps$.next(1 / 60); setPlaying(false) })
+  on($('strength'), 'input', configure)
+  on($('ratio'), 'input', configure)
+  $('bench').querySelectorAll('[data-d]').forEach(el => on(el, 'click', () => { $('ratio').value = el.dataset.d; configure() }))
+
+  function aim(x, y) {
+    target$.next({ x: Math.min(w / 2 - 25, Math.max(-w / 2 + 25, x)), y: Math.min(h / 2 - 25, Math.max(-h / 2 + 25, y)) })
+    if (!play$.value) render(current)
+  }
+  owned.add(merge(fromEvent(field, 'pointermove'), fromEvent(field, 'pointerdown')).pipe(
+    map(e => {
+      const rect = field.getBoundingClientRect()
+      return { x: e.clientX - rect.left - w / 2, y: e.clientY - rect.top - h / 2 }
+    })
+  ).subscribe(p => aim(p.x, p.y)))
+  on(field, 'keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]
+    if (delta) { e.preventDefault(); aim(target$.value.x + delta[0], target$.value.y + delta[1]) }
+  })
+  on(document, 'visibilitychange', () => { if (document.hidden) setPlaying(false) })
 }
 
 // Mounted beside the original workbench. Switching views keeps a draft in place.
@@ -1673,7 +2176,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  <h3>Find by intention</h3><p>Describe a use case or browse 42 essential computations by value, time and concurrency. Compare choices, run a course example, or open a compatible stage in the numeric builder. During an edit, use Find a stage to add one to your draft.</p>
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
- <h3>FRP Combinators</h3><p>In Operators, open snapshot, hold or ballPosition. Move to A, click twice and try a second display. The ball example uses live pointer positions and separate click signals.</p>
+ <h3>FRP Combinators</h3><p>Try snapshot and hold in ballPosition. Click twice and connect another display. Then use integral to turn velocity into position. Open followSpring and see how far the ball travels after the mouse stops.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -1984,7 +2487,7 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
  const drawDetails=()=>{
   const isMotion=mode==='motion'
   const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isFrp()){filename=selected.name;runCode=frpDownload}
+  if(isFrp()){filename=selected.name;runCode=frpDownloads[selected.name] ?? frpDownloads.ballPosition}
   else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
@@ -1996,7 +2499,8 @@ function createFinder({ onVisibilityChange, useTool, draft }) {
    (tab==='TypeScript'?`<pre id="snippet" tabindex="0"><code>${syntax(runCode)}</code></pre>`:tab==='How it works'?explain():events())
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
-  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#snapshot-and-hold-in-rxjs','CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  const section=selected.name==='integral'?'integral-in-rxjs':selected.name==='followSpring'?'follow-mouse-on-spring-motion':'snapshot-and-hold-in-rxjs'
+  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
  const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide

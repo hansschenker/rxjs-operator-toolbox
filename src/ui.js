@@ -90,7 +90,7 @@
  <h3>Find by intention</h3><p>Describe a use case or browse 42 essential computations by value, time and concurrency. Compare choices, run a course example, or open a compatible stage in the numeric builder. During an edit, use Find a stage to add one to your draft.</p>
  <h3>Read the timeline</h3><p>Time runs from left to right in milliseconds. Each circle is a value. An outlined circle shows an input that the connection never received. A vertical bar marks completion. A cross marks cancellation.</p>
  <h3>Make your own operator</h3><p>Choose <b>New tool</b> or edit a pipeline. Combine up to six numeric stages, then save and export the TypeScript. ${stored?'Favorites and tools are stored locally in this browser.':'Storage is unavailable. Changes last for this session.'}</p>
- <h3>FRP Combinators</h3><p>In Operators, open snapshot, hold or ballPosition. Move to A, click twice and try a second display. The ball example uses live pointer positions and separate click signals.</p>
+ <h3>FRP Combinators</h3><p>Try snapshot and hold in ballPosition. Click twice and connect another display. Then use integral to turn velocity into position. Open followSpring and see how far the ball travels after the mouse stops.</p>
  <h3>Web animations</h3><p>Compare frame values with native browser animations. Each Play starts a new connection. Stop unsubscribes. Reduced motion follows your device setting.</p>
  <h3>Planned tools</h3><p>${link(repo+'/tree/main/debugging','Debugging')} · ${link(repo+'/tree/main/error-handling-strategies','Error handling strategies')} · ${link(repo+'/tree/main/tracing','Tracing')}</p>
  <h3>Who is the toolmaker?</h3><p><strong>ChatGPT (OpenAI Codex)</strong> built and tested the toolbox. ${link(page.slice(0,-1),'Hans Schenker')} proposed the idea and guided the teaching approach.</p>
@@ -401,7 +401,7 @@
  const drawDetails=()=>{
   const isMotion=mode==='motion'
   const tabs=isMotion||isFrp()?['TypeScript','How it works']:['TypeScript','How it works','Event log']
-  if(isFrp()){filename=selected.name;runCode=frpDownload}
+  if(isFrp()){filename=selected.name;runCode=frpDownloads[selected.name] ?? frpDownloads.ballPosition}
   else if(isMotion){filename=selected.id;runCode=motionCode()}
   else{
    const name=currentName()
@@ -413,7 +413,8 @@
    (tab==='TypeScript'?`<pre id="snippet" tabindex="0"><code>${syntax(runCode)}</code></pre>`:tab==='How it works'?explain():events())
   if(tab==='TypeScript'){$('copy').onclick=copy;$('download').onclick=download}
   $('details').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawDetails()})
-  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#snapshot-and-hold-in-rxjs','CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
+  const section=selected.name==='integral'?'integral-in-rxjs':selected.name==='followSpring'?'follow-mouse-on-spring-motion':'snapshot-and-hold-in-rxjs'
+  $('notes').innerHTML=isFrp()?`RxJS 7.8.2 · Live input · ${link(repo+'/tree/main/frp-combinators','FRP Combinators')} · ${link(page+'rxjs-cf/blob/main/docs/CF-21.md#'+section,'CF-21 · Values, Events and Behaviors')}`:isMotion?`Inspired by ${native()?link(page+'rxjs-animation-samples/blob/main/src/main.ts','the five-ball example')+' and '+link(page+'rxjs-animations/blob/main/src/drivers/web-animation.ts','the Web Animations driver'):link(page+'rxjs-for-animations','RxJS for Animations')}. ${link(repo,'Toolbox source')}`:`RxJS 7.8.2 · Virtual time · Private subscription · ${link(repo,'Toolbox source')}`
  }
  const render=()=>{list();title();if(isFrp())frpView();else if(mode==='motion')motionView();else numericView();drawDetails()}
  $('guide').onclick=$('about').onclick=guide

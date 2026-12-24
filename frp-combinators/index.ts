@@ -1,5 +1,5 @@
 import {
-  map, shareReplay, startWith, withLatestFrom,
+  map, scan, shareReplay, startWith, withLatestFrom,
   type MonoTypeOperatorFunction, type Observable, type OperatorFunction
 } from 'rxjs'
 
@@ -16,6 +16,25 @@ export const hold = <V>(initial: V): MonoTypeOperatorFunction<V> =>
     startWith(initial),
     shareReplay({ bufferSize: 1, refCount: true })
   )
+
+/** Use this rate for the supplied interval. dt is elapsed time in seconds. */
+export type TimedValue = Readonly<{ value: number, dt: number }>
+
+/** One rectangular integration step. Also usable inside a feedback calculation. */
+export const integralStep = (previous: number, value: number, dt: number): number => {
+  if (!Number.isFinite(value) || !Number.isFinite(dt) || dt < 0) {
+    throw new RangeError('Expected a finite rate and nonnegative finite seconds')
+  }
+  const next = previous + value * dt
+  if (!Number.isFinite(next)) throw new RangeError('Integral outside the finite number range')
+  return next
+}
+
+/** Emit one updated total per interval. Each observer starts with its own seed. */
+export const integral = (initial = 0): OperatorFunction<TimedValue, number> => {
+  if (!Number.isFinite(initial)) throw new RangeError('Expected a finite initial value')
+  return scan((previous, { value, dt }) => integralStep(previous, value, dt), initial)
+}
 
 export type Position = Readonly<{ x: number, y: number }>
 

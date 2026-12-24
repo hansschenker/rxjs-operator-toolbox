@@ -34,3 +34,75 @@
  #frpReset{padding:6px}
  #frpReset svg{display:none}
 }
+
+/* Rate, interval and motion experiments */
+.frp-heading .headname{flex:1 0 auto}
+.frp-rates,.spring-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.frp-rates{gap:26px;margin:18px 0}
+.frp-rates label,.spring-controls label{font-size:.89rem;font-weight:600}
+.frp-rates output,.spring-controls output{float:right;color:var(--sea);font:600 .9rem/1.5 var(--mono)}
+.frp-rates input,.spring-controls input{display:block;width:100%;margin:6px 0 0;accent-color:var(--sea);padding:0;height:24px}
+#frpPreview{font-size:.94rem}
+.frp-history{table-layout:fixed;font-family:var(--mono)}
+.frp-history th,.frp-history td{text-align:right;padding:7px 20px}
+.frp-history th{font:600 .81rem/1.4 Arial,sans-serif;color:var(--muted);border-top:1px solid var(--line)}
+.frp-history th:first-child,.frp-history td:first-child{text-align:left;width:14%}
+.frp-history tr:last-child td{background:var(--rose);color:var(--pink);font-weight:600;border:0}
+.spring-lab{display:grid;grid-template-columns:minmax(0,1fr) 268px}
+.spring-motion{background:#122939;color:#dae8f4;display:grid;grid-template-rows:auto minmax(228px,1fr) auto;min-width:0}
+.spring-heading,.spring-controls{padding:18px}
+.spring-heading{font-size:.93rem;gap:5px}
+#runState{color:#70e7d2;font:500 .79rem var(--mono)}
+#field,#graph{display:block;width:100%}
+#field{height:100%;min-height:228px;touch-action:none;cursor:crosshair;outline-offset:-4px}
+.spring-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff24;padding:14px 0}
+.spring-metrics>div{font-size:.8rem;padding:0 12px;min-width:0}
+.spring-metrics>div+div{border-left:1px solid #ffffff24}
+.spring-metrics output{display:block;color:#fff;font:500 1.02rem/1.7 var(--mono);overflow-wrap:anywhere}
+.spring-metrics small{font-size:.74rem;color:#b3cbda}
+.spring-metrics #distance{color:#70e7d2}
+.spring-controls{display:flex;flex-direction:column;gap:12px}
+.spring-controls .settings{gap:2px;padding:3px;background:var(--sheet);border-radius:9px}
+.spring-controls .settings button{padding:8px 4px;font-size:.81rem;flex:1}
+.spring-controls .settings button[aria-pressed=true]{color:var(--sea);background:white;box-shadow:0 1px 4px #1113}
+.spring-controls .hint{font-size:.86rem;margin:0;line-height:1.45}
+.spring-buttons{margin-top:auto;gap:6px}
+.spring-buttons button{font-size:.85rem;padding:9px 4px}
+.spring-buttons #step{grid-column:1/-1;background:var(--sheet)}
+.spring-chart{padding:14px 18px 6px;border-top:1px solid var(--line)}
+.spring-chart .row{font-size:.83rem;gap:14px}
+.spring-chart .row span:before{display:inline-block;content:"";width:18px;border-top:3px solid var(--pink);vertical-align:middle;margin-right:6px}
+.spring-chart .row span:last-child:before{border-top:2px dashed #006c61}
+#graph{height:136px;margin-top:5px}
+@media(max-width:1100px){
+ .spring-lab{grid-template-columns:minmax(0,1fr) 235px}
+ .spring-controls{padding:12px}
+ .spring-metrics>div{font-size:.75rem;padding:0 6px}
+}
+@media(max-width:990px){
+ .spring-lab{display:block}
+ #field{height:230px}
+ .spring-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px 20px}
+ .spring-controls .settings{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .frp-rates{gap:14px}
+ .frp-rates label,.spring-controls label{display:grid;gap:2px}
+ .frp-history th,.frp-history td{padding:8px 6px;font-size:.78rem}
+ .spring-heading,.spring-chart{padding:12px}
+ .spring-controls .hint,.spring-buttons{grid-column:1/-1}
+ .spring-buttons{grid-template-columns:repeat(3,minmax(0,1fr));grid-row:1}
+ .spring-buttons #step{grid-column:auto}
+ .spring-metrics>div{padding:0 6px}
+ .spring-metrics output{font-size:.87rem}
+}
+@media(max-width:450px){
+ .spring-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:7px;padding:8px 0}
+ .spring-metrics output{display:inline-block;margin-left:7px}
+ .spring-metrics>div{display:flex;align-items:baseline;flex-wrap:wrap}
+ .spring-metrics small{margin-left:0;flex-basis:100%}
+ .spring-metrics>div{padding:0 14px}
+ .spring-metrics>div:nth-child(3){border-left:0}
+ .frp-history th,.frp-history td{padding:7px 4px;font-size:.75rem}
+ .spring-buttons button{font-size:.8rem}
+}

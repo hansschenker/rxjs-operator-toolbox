@@ -2,7 +2,9 @@
 const frpEntries = [
   ['snapshot', 'Read on every trigger', 'Choose a position, then click twice without moving. Compare snapshot with sample.', 'withLatestFrom selection'],
   ['hold', 'Remember the latest value', 'Send a position, then connect another display. Both displays share the same remembered value.', 'startWith shareReplay late subscriber replay'],
-  ['ballPosition', 'Place the ball on click', 'Move the pointer to aim. Click to place the ball. Move again and connect a second display before the next click.', 'snapshot hold mouse position click']
+  ['integral', 'Accumulate a rate over time', 'Start at 10 px. Keep the velocity the same and double the time. How does the change in position compare?', 'elapsed rate area velocity position time integration'],
+  ['ballPosition', 'Place the ball on click', 'Move the pointer to aim. Click to place the ball. Move again and connect a second display before the next click.', 'snapshot hold mouse position click'],
+  ['followSpring', 'Follow Mouse on Spring Motion', 'Release the ball. Keep the pointer still, then move or tap inside the field. Watch the distance counter as the ball returns to its starting point.', 'integral acceleration velocity position animation frame spring feedback hold damping']
 ].map(([name, title, why, keywords]) => ({
   id: 'frp/' + name, name, group: 'FRP Combinators', frp: true, title, why, keywords
 }))
@@ -10,24 +12,36 @@ const frpEntries = [
 function frpHeading(t) {
   const others = frpEntries.filter(entry => entry !== t)
   $('current').innerHTML = `<div class="row eyebrow">${icon('branch')}FRP Combinators</div>
-    <div class="bar titlebar"><div class="row headname"><h1>${t.name}<em>()</em></h1>${star(t)}</div>
+    <div class="bar titlebar frp-heading"><div class="row headname"><h1>${t.name}<em>()</em></h1>${star(t)}</div>
     <div class="settings">${others.map(entry => `<button class="light" data-select="${entry.id}">${entry.name}()</button>`).join('')}</div></div>
     <p class="desc">${t.why}</p>`
 }
 
 function frpExplanation() {
+  if (selected.name === 'followSpring') return springExplanation()
+  if (selected.name === 'integral') return `<div class="explain panelpad">
+    <section><h3>How much changed during this interval?</h3>
+    <p>Multiply velocity in pixels per second by the supplied seconds. Add that change to the previous position. A negative velocity moves the point back. A zero duration emits the same total again.</p></section>
+    <section><h3>Who supplies time?</h3>
+    <p>Each input carries its own <code>dt</code>. Waiting between button presses has no effect. Each subscription runs its own <code>scan</code> from 10 px. The seed produces no notification. Reset closes this subscription and starts a fresh one.</p></section>
+    <section><h3>From one integral to two</h3>
+    <p>In <a href="#frp/followSpring">Follow Mouse on Spring Motion</a>, acceleration changes velocity. Velocity changes position. The new position determines the next pull.</p></section>
+    <p><b>HOLD remembers the latest value. INTEGRAL remembers the accumulated effect of a value over time.</b></p>
+  </div>`
   return `<div class="explain panelpad">
     <section><h3>snapshot · What did the click select?</h3>
     <p><code>withLatestFrom</code> waits for a position. Each later click reads that position again, even without movement. <code>sample</code> needs a fresh report between clicks. A click before the first report selects nothing. The click source controls snapshot’s completion.</p></section>
     <section><h3>hold · What can a new display see?</h3>
     <p><code>startWith</code> gives the first display Home. <code>shareReplay</code> gives a later display the latest selection immediately. The first display stays connected until you reset or leave. Disconnecting the last display clears this live session. Successful completion would retain the last value.</p></section>
     <section><h3>Try the ball</h3><p>Choose A, click, then choose B. Connect display 2. It receives A because the pointer has moved but no click has selected B yet. A click on the field reports its location if needed before selecting it. The Click button sends just the trigger.</p></section>
-    <p>Explore <a href="#intentions/C12">Snapshotting</a>, <a href="#intentions/T09">Sampling</a> and <a href="#intentions/C15">Multicasting</a>. The TypeScript download includes both combinators and a reproducible ball example.</p>
+    <p>Explore <a href="#intentions/C12">Snapshotting</a>, <a href="#intentions/T09">Sampling</a> and <a href="#intentions/C15">Multicasting</a>. The TypeScript download includes all three combinators and a reproducible ball example.</p>
   </div>`
 }
 
 function frpView() {
   stop()
+  if (selected.name === 'integral') return integralView()
+  if (selected.name === 'followSpring') return springView()
   const { Subject, Subscription, fromEvent, sample } = rxjs
   const { snapshot, hold, ballPosition } = frpTools
   const isSnapshot = selected.name === 'snapshot'
@@ -161,4 +175,94 @@ function frpView() {
   on('frpReset','click',() => { frpView(); $('frpReset').focus({preventScroll:true}) })
   totals()
   status(isSnapshot ? 'Waiting for a click.' : 'Display 1 received Home.')
+}
+
+function integralView() {
+  const { Subject, Subscription, fromEvent, zip } = rxjs
+  const group = connection = new Subscription()
+  const on = (id, event, fn) => group.add(fromEvent($(id), event).subscribe(fn))
+  $('bench').innerHTML = `<section class="panel frp-panel frp-integral">
+    <div class="panelpad">
+      <div class="bar"><code class="frp-pipe">velocity$.pipe(integral(10))</code>${action('frpReset','reset','Reset','plain')}</div>
+      <div class="frp-rates">
+        <label>Velocity <output id="velocityOut" for="velocity"></output>
+          <input type="range" id="velocity" min="-8" max="8" step="1" value="4"></label>
+        <label>Interval <output id="secondsOut" for="seconds"></output>
+          <input type="range" id="seconds" min="0" max="2" step="0.25" value="0.5"></label>
+      </div>
+      <div class="bar">
+        <span class="mono" id="frpPreview"></span>
+        <div class="settings">${action('frpExample','','Run example','light')}${action('frpAdd','plus','Add interval','solid')}</div>
+      </div>
+      <p class="hint">Run the three intervals from CF-21, or choose your own. Only the supplied seconds count.</p>
+    </div>
+    <div class="frp-stats">
+      <div><span>Elapsed</span><strong id="frpElapsed"></strong></div>
+      <div><span>Position</span><strong id="frpPosition"></strong></div>
+      <div><span>Emissions</span><strong id="frpEmissions"></strong></div>
+    </div>
+    <table aria-label="Last five intervals" class="frp-history">
+      <thead><tr><th>Step</th><th>Velocity<br>px/s</th><th>Time<br>s</th><th>Change<br>px</th><th>Position<br>px</th></tr></thead>
+      <tbody id="frpRows"></tbody>
+    </table>
+    <div class="frp-foot" id="frpResult" role="status"></div>
+  </section>`
+
+  const input$ = new Subject()
+  const read = () => ({ value: +$('velocity').value, dt: +$('seconds').value })
+  let observer, x, elapsed, count
+  function preview() {
+    const { value, dt } = read()
+    $('velocityOut').value = value + ' px/s'
+    $('secondsOut').value = dt + ' s'
+    $('frpPreview').textContent = `Next · ${x} + (${value} × ${dt}) = ${x + value * dt} px`
+  }
+  function update() {
+    $('frpElapsed').textContent = elapsed + ' s'
+    $('frpPosition').textContent = x + ' px'
+    $('frpEmissions').textContent = count
+    $('frpResult').textContent = count ? `Step ${count} · Position ${x} px after ${elapsed} s.` :
+      '10 px is the starting position. No interval has arrived yet.'
+    preview()
+  }
+  function send(value, dt) {
+    input$.next({ value, dt })
+  }
+  function reset() {
+    observer?.unsubscribe()
+    x = 10
+    count = elapsed = 0
+    $('frpRows').replaceChildren()
+    // Pair every input with the single result it produces for the history table.
+    observer = zip(input$, input$.pipe(frpTools.integral(x))).subscribe(([interval, next]) => {
+      const change = next - x
+      elapsed += interval.dt
+      x = next
+      const rows = $('frpRows')
+      const row = rows.insertRow()
+      for (const n of [++count, interval.value, interval.dt, change, x]) row.insertCell().textContent = n
+      if (rows.rows.length > 5) rows.deleteRow(0)
+      update()
+    })
+    group.add(observer)
+    update()
+  }
+  on('velocity', 'input', preview)
+  on('seconds', 'input', preview)
+  on('frpAdd', 'click', () => {
+    const { value, dt } = read()
+    send(value, dt)
+  })
+  on('frpExample', 'click', () => {
+    reset()
+    send(4, 0.5)
+    send(4, 1)
+    send(-2, 0.5)
+  })
+  on('frpReset', 'click', () => {
+    $('velocity').value = 4
+    $('seconds').value = 0.5
+    reset()
+  })
+  reset()
 }
